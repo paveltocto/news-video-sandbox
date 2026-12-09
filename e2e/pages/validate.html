@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="utf-8"><title>E2E: validación de video</title></head>
+<body>
+  <label for="file">Video de la noticia</label>
+  <input id="file" type="file" accept=".mp4,video/mp4" aria-describedby="file-error">
+  <p id="file-error" aria-live="polite"></p>
+  <pre id="result"></pre>
+  <script src="/dist/validators.js"></script>
+  <script>
+    const input = document.getElementById('file')
+    input.addEventListener('change', async () => {
+      const result = await window.NewsVideo.validateNewsVideoFile(input.files[0])
+      document.getElementById('file-error').textContent = result.valid ? '' : window.NewsVideo.translate(result.errorKey)
+      const out = document.getElementById('result')
+      out.textContent = JSON.stringify(result)
+      out.dataset.done = 'true'
+    })
+  </script>
+</body>
+</html>
