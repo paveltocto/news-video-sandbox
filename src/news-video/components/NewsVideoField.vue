@@ -49,7 +49,7 @@
 </template>
 
 <script>
-import { validateNewsVideoFile } from '../validators'
+import { validateNewsVideoFile } from '@/core/utils/news-video/validators'
 import { t as defaultT } from '../uiMessages'
 
 let seq = 0

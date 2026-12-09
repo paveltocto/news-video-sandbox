@@ -32,15 +32,8 @@ export const HUB_METHODS = Object.freeze({
   TIMELINE_REFRESH: 'TimelineRefresh'
 })
 
-/** Claves de error del backend (sección "Mensajes de error" + bloqueo de día). */
-export const VIDEO_ERROR_KEYS = Object.freeze({
-  FORMAT: 'beErrorInvalidVideoFormat',
-  CODEC: 'beErrorInvalidVideoCodec',
-  TOO_LONG: 'beErrorVideoTooLong',
-  TOO_LARGE: 'beErrorVideoTooLarge',
-  RESOLUTION: 'beErrorVideoResolution',
-  DAY_LOCKED: 'beErrorNewsDayLocked'
-})
+/** Claves de error del backend: viven en el código portable. */
+export { VIDEO_ERROR_KEYS } from '@/core/utils/news-video/errorKeys'
 
 /**
  * @typedef {Object} VideoMedia  Respuesta de POST /api/media/videos

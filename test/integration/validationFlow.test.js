@@ -1,7 +1,7 @@
 // Integración I1 + I0: validación de front -> subida al backend simulado -> mensaje del FSD.
 // Reproduce el escenario "Validación en front" y "Validación en back" de "Cómo probar".
 
-import { validateNewsVideoFile, resetMetadataCache } from '../../src/news-video/validators'
+import { validateNewsVideoFile, resetMetadataCache } from '@/core/utils/news-video/validators'
 import { translate } from '../../src/news-video/messages'
 import { MockMediaApi } from '../../src/mocks/MockMediaApi'
 import { FakeVideoElement, createFakeVideo } from '../../src/fakes/FakeVideoElement'

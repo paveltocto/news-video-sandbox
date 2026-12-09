@@ -2,8 +2,8 @@ import {
   isMp4File, isWithinSize, isWithinDuration, isWithinResolution,
   validateNewsVideoFile, resetMetadataCache,
   videoFileType, videoMaxSize, videoPlayable, videoDuration, videoResolution
-} from '../../src/news-video/validators'
-import { NEWS_VIDEO } from '../../src/news-video/constants'
+} from '@/core/utils/news-video/validators'
+import { NEWS_VIDEO } from '@/core/utils/news-video/constants'
 import { VIDEO_ERROR_KEYS as K } from '../../src/contracts/types'
 import { FakeVideoElement, createFakeVideo } from '../../src/fakes/FakeVideoElement'
 import { installObjectURL, makeFakeFile } from '../../src/fakes/browserStubs'

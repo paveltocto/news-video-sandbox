@@ -32,7 +32,7 @@ src/
   contracts/        tipos JSDoc, nombres de eventos, claves de error y fixtures del documento
   mocks/            backend simulado: reglas puras, MockCompetitionServer, MockCompetitionHub, MockMediaApi
   fakes/            APIs del navegador para jsdom: <video>, Cache Storage, navigator.*, object URLs
-  news-video/       código que se lleva al front (constante, validadores, metadatos, mensajes, componentes .vue)
+  news-video/       código que se lleva al front (mensajes y componentes .vue, hasta que R2 los pase a portable/)
 test/
   unit/             reglas, validadores, metadatos, mocks y fakes
   integration/      servidor simulado de punta a punta, flujo validación -> subida -> mensaje,
@@ -55,7 +55,7 @@ e2e/
 | I2 | ✅ | Componente de carga `NewsVideoField` (+ `uiMessages.js`) |
 | I3 | ✅ | Selector de video por día, modal de preview reutilizable y Library parcial |
 | R0 | ✅ | Base de portabilidad: `portable/`, `stubs/`, alias `@`, `check:portable`, lint |
-| R1 | ⏳ | Mover la lógica de I1 a `portable/` |
+| R1 | ✅ | Mover la lógica de I1 a `portable/` |
 | R2 | ⏳ | Adaptar I2 e I3 al front, `NewsVideoService` e `INTEGRATION.md` |
 | I4 | ⏳ | `playWithFallback`, `AudioUnlockService`, preferencia de sonido, `NewsVideoPlayer` |
 | I5 | ⏳ | `VideoPreloadService` (cola, caché, políticas de red) |
@@ -108,9 +108,7 @@ e2e/
 
 | Sandbox | Destino en el front |
 | --- | --- |
-| `news-video/constants.js` | `NEWS_VIDEO` en `src/core/utils/constants.js` |
-| `news-video/validators.js` (`video*`) | `src/core/utils/custom-validators.js` |
-| `news-video/readVideoMetadata.js` | junto a los validadores |
+| `portable/src/core/utils/news-video/` (constante, validadores, metadatos, reglas, claves de error) | la misma ruta en el front; se copia tal cual |
 | `news-video/components/NewsVideoField.vue` | formulario de noticias (editor); botones -> `b-button`, preview -> `b-modal` |
 | `news-video/components/{DayVideoSelector,NewsVideoPreviewModal,NewsLibrary}.vue` | editor de noticias (selector por día), modal compartido, Library |
 | `news-video/uiMessages.js` | i18n del front (`newsVideo*`) |

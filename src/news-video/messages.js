@@ -1,7 +1,7 @@
 // Textos del FSD por clave de traducción. En el front van al archivo de i18n
 // (y las claves a FILE_UPLOAD_ERRORS en ErrorHandler.js). Aquí sirven al sandbox y a los tests.
 
-import { VIDEO_ERROR_KEYS } from '../contracts/types'
+import { VIDEO_ERROR_KEYS } from '@/core/utils/news-video/errorKeys'
 
 export const VIDEO_MESSAGES_ES = Object.freeze({
   [VIDEO_ERROR_KEYS.FORMAT]: 'Formato de archivo no válido (debe ser MP4).',

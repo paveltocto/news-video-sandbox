@@ -5,12 +5,12 @@
 
 import { NEWS_VIDEO } from './constants'
 import { readVideoMetadata } from './readVideoMetadata'
-import { VIDEO_ERROR_KEYS } from '../contracts/types'
+import { VIDEO_ERROR_KEYS } from './errorKeys'
 
 // ---------- reglas puras ----------
 
 /** `.mp4` y `video/mp4`. Se acepta MIME vacío (Windows a veces no lo informa); el backend revisa la firma. */
-export function isMp4File (file, cfg = NEWS_VIDEO) {
+export function isMp4File(file, cfg = NEWS_VIDEO) {
   if (!file || typeof file.name !== 'string') return false
   const name = file.name.toLowerCase()
   const extOk = cfg.accept.some(ext => name.endsWith(ext))
@@ -18,15 +18,15 @@ export function isMp4File (file, cfg = NEWS_VIDEO) {
   return extOk && typeOk
 }
 
-export function isWithinSize (file, cfg = NEWS_VIDEO) {
+export function isWithinSize(file, cfg = NEWS_VIDEO) {
   return Boolean(file) && file.size <= cfg.maxSizeBytes
 }
 
-export function isWithinDuration (meta, cfg = NEWS_VIDEO) {
+export function isWithinDuration(meta, cfg = NEWS_VIDEO) {
   return meta.durationSec <= cfg.maxDurationSec + cfg.durationToleranceSec
 }
 
-export function isWithinResolution (meta, cfg = NEWS_VIDEO) {
+export function isWithinResolution(meta, cfg = NEWS_VIDEO) {
   const { width, height } = meta
   if (width <= cfg.maxWidth && height <= cfg.maxHeight) return true
   return cfg.allowPortrait && width <= cfg.maxHeight && height <= cfg.maxWidth
@@ -37,7 +37,7 @@ export function isWithinResolution (meta, cfg = NEWS_VIDEO) {
 
 let metadataCache = new WeakMap()
 
-export function getVideoMetadata (file, opts) {
+export function getVideoMetadata(file, opts) {
   if (!metadataCache.has(file)) {
     const p = readVideoMetadata(file, opts)
     // si falla no se memoriza el rechazo para siempre: permite reintentar
@@ -47,7 +47,9 @@ export function getVideoMetadata (file, opts) {
   return metadataCache.get(file)
 }
 
-export function resetMetadataCache () { metadataCache = new WeakMap() }
+export function resetMetadataCache() {
+  metadataCache = new WeakMap()
+}
 
 // ---------- validación completa ----------
 
@@ -56,7 +58,7 @@ export function resetMetadataCache () { metadataCache = new WeakMap() }
  * @param {Object} [opts]  { createVideo, timeoutMs, config }
  * @returns {Promise<{ valid: boolean, errorKey: string|null, meta: object|null }>}
  */
-export async function validateNewsVideoFile (file, { config = NEWS_VIDEO, ...readOpts } = {}) {
+export async function validateNewsVideoFile(file, { config = NEWS_VIDEO, ...readOpts } = {}) {
   if (!isMp4File(file, config)) return fail(VIDEO_ERROR_KEYS.FORMAT)
   if (!isWithinSize(file, config)) return fail(VIDEO_ERROR_KEYS.TOO_LARGE)
   let meta
@@ -71,7 +73,7 @@ export async function validateNewsVideoFile (file, { config = NEWS_VIDEO, ...rea
   return { valid: true, errorKey: null, meta }
 }
 
-function fail (errorKey, meta = null) {
+function fail(errorKey, meta = null) {
   return { valid: false, errorKey, meta }
 }
 
@@ -79,26 +81,47 @@ function fail (errorKey, meta = null) {
 
 const empty = v => v == null || v === ''
 
-export const videoFileType = (cfg = NEWS_VIDEO) => file => empty(file) || isMp4File(file, cfg)
+export const videoFileType =
+  (cfg = NEWS_VIDEO) =>
+  file =>
+    empty(file) || isMp4File(file, cfg)
 
-export const videoMaxSize = (cfg = NEWS_VIDEO) => file => empty(file) || isWithinSize(file, cfg)
+export const videoMaxSize =
+  (cfg = NEWS_VIDEO) =>
+  file =>
+    empty(file) || isWithinSize(file, cfg)
 
-export const videoPlayable = (opts = {}) => async file => {
-  if (empty(file)) return true
-  try { await getVideoMetadata(file, opts); return true } catch { return false }
-}
+export const videoPlayable =
+  (opts = {}) =>
+  async file => {
+    if (empty(file)) return true
+    try {
+      await getVideoMetadata(file, opts)
+      return true
+    } catch {
+      return false
+    }
+  }
 
-export const videoDuration = (maxSec = NEWS_VIDEO.maxDurationSec, opts = {}) => async file => {
-  if (empty(file)) return true
-  try {
-    const meta = await getVideoMetadata(file, opts)
-    return isWithinDuration(meta, { ...NEWS_VIDEO, maxDurationSec: maxSec })
-  } catch { return true } // si no es reproducible, lo informa videoPlayable
-}
+export const videoDuration =
+  (maxSec = NEWS_VIDEO.maxDurationSec, opts = {}) =>
+  async file => {
+    if (empty(file)) return true
+    try {
+      const meta = await getVideoMetadata(file, opts)
+      return isWithinDuration(meta, { ...NEWS_VIDEO, maxDurationSec: maxSec })
+    } catch {
+      return true // si no es reproducible, lo informa videoPlayable
+    }
+  }
 
-export const videoResolution = (opts = {}) => async file => {
-  if (empty(file)) return true
-  try {
-    return isWithinResolution(await getVideoMetadata(file, opts))
-  } catch { return true }
-}
+export const videoResolution =
+  (opts = {}) =>
+  async file => {
+    if (empty(file)) return true
+    try {
+      return isWithinResolution(await getVideoMetadata(file, opts))
+    } catch {
+      return true
+    }
+  }

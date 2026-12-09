@@ -3,7 +3,7 @@ import NewsFormDemo from './NewsFormDemo.vue'
 import { MockMediaApi } from '../../src/mocks/MockMediaApi'
 import { FakeVideoElement, createFakeVideo } from '../../src/fakes/FakeVideoElement'
 import { installObjectURL, makeFakeFile } from '../../src/fakes/browserStubs'
-import { resetMetadataCache } from '../../src/news-video/validators'
+import { resetMetadataCache } from '@/core/utils/news-video/validators'
 
 let urls, wrapper
 beforeEach(() => {

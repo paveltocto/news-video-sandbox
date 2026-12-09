@@ -16,11 +16,11 @@
 | Fase | Estado | Archivos |
 | --- | --- | --- |
 | I0 Contratos, mocks y fakes | ✅ Hecha | `src/contracts/`, `src/mocks/`, `src/fakes/`, `scripts/make-media-fixtures.sh`, `test/fixtures/media/` |
-| I1 Constante y validadores | ✅ Hecha | `src/news-video/{constants,messages,readVideoMetadata,validators}.js` |
+| I1 Constante y validadores | ✅ Hecha | `portable/src/core/utils/news-video/{constants,readVideoMetadata,validators}.js`, `src/news-video/messages.js` |
 | I2 Componente `NewsVideoField` | ✅ Hecha | `src/news-video/components/NewsVideoField.vue`, `src/news-video/uiMessages.js`, `e2e/vue-plugin.mjs` |
 | I3 Selector por día y Library | ✅ Hecha | `src/news-video/components/{DayVideoSelector,NewsVideoPreviewModal,NewsLibrary}.vue` |
 | R0 Base de portabilidad | ✅ Hecha | `portable/`, `stubs/`, `scripts/check-portable.js`, `e2e/alias-plugin.mjs` |
-| R1 Mover lógica de I1 a `portable/` | ⏳ Pendiente | ver sección 3b |
+| R1 Mover lógica de I1 a `portable/` | ✅ Hecha | `portable/src/core/utils/news-video/` |
 | R2 Adaptar componentes de I2 e I3 | ⏳ Pendiente | ver sección 3b |
 | I4 a I8 | ⏳ Pendientes (después de R2) | ver sección 6 |
 
@@ -37,7 +37,7 @@ Al cerrar I1: 103 pruebas de Jest y 10 de Playwright en verde, 100 % de líneas 
 - `src/fakes/FakeVideoElement.js`: medios declarados con `file.fakeMedia` o `FakeVideoElement.media`, `autoplayPolicy` (`allow`, `muted-only`, `block`), `userGesture`, `finish()`, `instances`, `reset()`.
 - `src/fakes/FakeCacheStorage.js`: rechaza 206, cuota con `QuotaExceededError`, relleno de respuestas opacas, `makeFakeResponse`, `evictAll()`.
 - `src/fakes/browserStubs.js`: `installObjectURL`, `stubConnection`, `stubStorageEstimate`, `stubUserActivation`, `stubVisibility`, `stubOnline`, `makeFakeFile` (tamaño falso sin reservar memoria).
-- `src/news-video/validators.js`: `validateNewsVideoFile` y validadores `videoFileType`, `videoMaxSize`, `videoPlayable`, `videoDuration`, `videoResolution`.
+- `portable/src/core/utils/news-video/validators.js`: `validateNewsVideoFile` y validadores `videoFileType`, `videoMaxSize`, `videoPlayable`, `videoDuration`, `videoResolution`.
 - `src/news-video/messages.js`: `translate(key)` con la misma firma que `this.$t`.
 - `e2e/server.mjs`: "CDN" local con CORS, Range (206), ETag y `Cache-Control: immutable` en `/media/`.
 - `e2e/build.mjs`: empaqueta cada `e2e/entries/x.entry.js` en `e2e/.dist/x.js`.

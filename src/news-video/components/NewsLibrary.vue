@@ -34,7 +34,7 @@
 
 <script>
 import NewsVideoPreviewModal from './NewsVideoPreviewModal.vue'
-import { hasValidVideo } from '../../mocks/rules'
+import { hasValidVideo } from '@/core/utils/news-video/rules'
 import { t as defaultT } from '../uiMessages'
 
 export default {
