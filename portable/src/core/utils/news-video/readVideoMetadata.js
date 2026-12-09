@@ -7,7 +7,7 @@ import { NEWS_VIDEO } from './constants'
 
 export class VideoMetadataError extends Error {
   /** @param {'unplayable'|'timeout'} reason */
-  constructor (reason) {
+  constructor(reason) {
     super(`No se pudo leer el video: ${reason}`)
     this.name = 'VideoMetadataError'
     this.reason = reason
@@ -23,7 +23,10 @@ const defaultCreateVideo = () => document.createElement('video')
  * @param {number} [opts.timeoutMs]
  * @returns {Promise<{ durationSec: number, width: number, height: number }>}
  */
-export function readVideoMetadata (file, { createVideo = defaultCreateVideo, timeoutMs = NEWS_VIDEO.metadataTimeoutMs } = {}) {
+export function readVideoMetadata(
+  file,
+  { createVideo = defaultCreateVideo, timeoutMs = NEWS_VIDEO.metadataTimeoutMs } = {}
+) {
   return new Promise((resolve, reject) => {
     const video = createVideo()
     const url = URL.createObjectURL(file)
@@ -41,9 +44,18 @@ export function readVideoMetadata (file, { createVideo = defaultCreateVideo, tim
     }
     const onData = () => {
       if (done) return
-      const meta = { durationSec: video.duration, width: video.videoWidth, height: video.videoHeight }
+      const meta = {
+        durationSec: video.duration,
+        width: video.videoWidth,
+        height: video.videoHeight
+      }
       cleanup()
-      if (!Number.isFinite(meta.durationSec) || meta.durationSec <= 0 || !meta.width || !meta.height) {
+      if (
+        !Number.isFinite(meta.durationSec) ||
+        meta.durationSec <= 0 ||
+        !meta.width ||
+        !meta.height
+      ) {
         reject(new VideoMetadataError('unplayable'))
       } else {
         resolve(meta)

@@ -1,9 +1,9 @@
-import { mount } from '@vue/test-utils'
+import { mountFront } from '../support/front'
 import NewsFormDemo from './NewsFormDemo.vue'
 import { MockMediaApi } from '../../src/mocks/MockMediaApi'
 import { FakeVideoElement, createFakeVideo } from '../../src/fakes/FakeVideoElement'
 import { installObjectURL, makeFakeFile } from '../../src/fakes/browserStubs'
-import { resetMetadataCache } from '../../src/news-video/validators'
+import { resetMetadataCache } from '@/core/utils/news-video/validators'
 
 let urls, wrapper
 beforeEach(() => {
@@ -11,7 +11,7 @@ beforeEach(() => {
   FakeVideoElement.reset()
   resetMetadataCache()
   urls = installObjectURL()
-  wrapper = mount(NewsFormDemo, {
+  wrapper = mountFront(NewsFormDemo, {
     propsData: { mediaApi: new MockMediaApi(), validateOptions: { createVideo: createFakeVideo } }
   })
 })

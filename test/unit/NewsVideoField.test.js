@@ -1,11 +1,10 @@
-import { mount } from '@vue/test-utils'
-import NewsVideoField from '../../src/news-video/components/NewsVideoField.vue'
+import NewsVideoField from '@/modules/News/Components/NewsVideoField'
+import { mountFront, t as translate, dialog, modalVideo, modalClose } from '../support/front'
 import { MockMediaApi } from '../../src/mocks/MockMediaApi'
 import { FakeVideoElement, createFakeVideo } from '../../src/fakes/FakeVideoElement'
 import { installObjectURL, makeFakeFile } from '../../src/fakes/browserStubs'
-import { resetMetadataCache } from '../../src/news-video/validators'
+import { resetMetadataCache } from '@/core/utils/news-video/validators'
 import { VIDEO_ERROR_KEYS as K } from '../../src/contracts/types'
-import { translate } from '../../src/news-video/messages'
 import { makeVideo } from '../../src/contracts/fixtures'
 
 const okMedia = { duration: 10, width: 1280, height: 720 }
@@ -15,8 +14,7 @@ const okFile = (extra = {}) => makeFakeFile({ size: 2048, media: okMedia, meta: 
 let urls, api, wrapper
 
 function build (props = {}) {
-  wrapper = mount(NewsVideoField, {
-    attachTo: document.body,
+  wrapper = mountFront(NewsVideoField, {
     propsData: { mediaApi: api, validateOptions: { createVideo: createFakeVideo }, inputId: 'vid', ...props }
   })
   return wrapper
@@ -50,6 +48,16 @@ afterEach(() => {
   urls.restore()
   jest.useRealTimers()
 })
+
+// Abre y cierra el b-modal (usa requestAnimationFrame, incluido en los fake timers).
+async function openPreview () {
+  await btn('preview').trigger('click')
+  await flush(100)
+}
+async function closePreview () {
+  modalClose().click()
+  await flush(500)
+}
 
 const errorText = () => wrapper.find('[data-test=error]').text()
 const btn = name => wrapper.find(`[data-test=${name}]`)
@@ -233,8 +241,8 @@ describe('NewsVideoField: reemplazar y eliminar', () => {
     await flush(250)
     expect(errorText()).toBe(translate(K.CODEC))
     expect(wrapper.emitted().input).toBeUndefined()
-    await btn('preview').trigger('click')
-    expect(wrapper.find('[data-test=preview-video]').attributes('src')).toBe(old.url)
+    await openPreview()
+    expect(modalVideo().getAttribute('src')).toBe(old.url)
   })
 
   it('"Subir nuevo" abre el selector de archivos', async () => {
@@ -259,20 +267,18 @@ describe('NewsVideoField: preview y object URLs', () => {
     await flush(250)
     const [payload] = wrapper.emitted().input[0]
     await wrapper.setProps({ value: payload.video })
-    await btn('preview').trigger('click')
-    const video = wrapper.find('[data-test=preview-video]')
-    expect(video.attributes('src')).toMatch(/^blob:fake\//)
-    expect(video.attributes('controls')).toBeDefined()
-    expect(btn('preview').attributes('aria-expanded')).toBe('true')
-    await btn('preview').trigger('click')
-    expect(wrapper.find('[data-test=preview-video]').exists()).toBe(false)
+    await openPreview()
+    expect(modalVideo().getAttribute('src')).toMatch(/^blob:fake\//)
+    expect(modalVideo().hasAttribute('controls')).toBe(true)
+    await closePreview()
+    expect(dialog()).toBeNull()
   })
 
   it('preview de un video existente usa value.url', async () => {
     const v = makeVideo({ id: 'a' })
     build({ value: v })
-    await btn('preview').trigger('click')
-    expect(wrapper.find('[data-test=preview-video]').attributes('src')).toBe(v.url)
+    await openPreview()
+    expect(modalVideo().getAttribute('src')).toBe(v.url)
   })
 
   async function uploadAndBind () {
@@ -315,7 +321,7 @@ describe('NewsVideoField: preview y object URLs', () => {
     build()
     await uploadAndBind()
     const first = wrapper.vm.localPreviewUrl
-    await btn('preview').trigger('click')
+    await openPreview()
     await wrapper.setProps({ value: null })
     expect(wrapper.vm.previewOpen).toBe(false)
     expect(urls.revoked).toContain(first)
@@ -337,6 +343,13 @@ describe('NewsVideoField: preview y object URLs', () => {
 })
 
 describe('NewsVideoField: teclado y a11y', () => {
+  it('avisa con busy mientras valida y sube, para bloquear el guardado', async () => {
+    build()
+    await choose(okFile())
+    await flush(250)
+    expect(wrapper.emitted().busy).toEqual([[true], [false]])
+  })
+
   it('progressbar con rango y nombre accesible', async () => {
     build()
     await choose(okFile())

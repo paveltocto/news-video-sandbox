@@ -1,6 +1,8 @@
 // Reglas de servidor del documento, como funciones puras.
 // Sirven al MockCompetitionServer y como especificación ejecutable para el backend.
 
+import { hasValidVideo } from '@/core/utils/news-video/rules'
+
 /**
  * Duración efectiva de un día: la excepción de `dayExceptions` si existe,
  * si no `secondsPerDay` del lap.
@@ -22,10 +24,7 @@ export function prefetchLeadSeconds (daySeconds, maxLeadSec = 30) {
   return Math.min(maxLeadSec, daySeconds / 2)
 }
 
-/** Solo los videos subidos y validados se pueden seleccionar. */
-export function hasValidVideo (news) {
-  return Boolean(news && news.video && news.video.valid !== false)
-}
+export { hasValidVideo }
 
 /**
  * Reevaluación automática de la selección del día.

@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 An isolated, phased sandbox implementing the functional spec "Videos en noticias" (news videos) for the SMC front end (`ja-smc-front-end`, Vue 2.7). Nothing here talks to the real backend or front-end repo: every external dependency goes through an adapter that is a mock today and gets swapped for the real thing at integration time. Code comments, README, user-facing messages and test names are in Spanish — keep that convention.
 
-Phase status lives in the README table (I0–I1 done; I2 `NewsVideoField` component onward pending). Update it when a phase lands.
+Phase status lives in the README table. Update it when a phase lands. Production code must be copy-portable to the front: see `portable/README.md` and section 3b of `docs/PLAN.md`.
 
 ## Commands
 
@@ -25,12 +25,15 @@ npm run fixtures                           # regenerate test/fixtures/media/*.mp
 
 - E2E uses `channel: 'chrome'` because Playwright's bundled Chromium lacks H.264/AAC — Google Chrome must be installed.
 - The Playwright `webServer` runs `e2e/build.mjs` (esbuild bundles every `e2e/entries/*.entry.js` into `e2e/.dist/*.js` as IIFE) then `e2e/server.mjs` on port 4173, a local "CDN" with CORS, Range, ETag and immutable Cache-Control. To expose new code to the browser, add an `x.entry.js` that attaches it to `window`, plus a page in `e2e/pages/`.
-- No linter is configured. Babel (`babel.config.json`) only exists so Jest can run ES modules.
+- `npm run lint` (front's ESLint + Prettier rules, scoped to `portable/` and `stubs/`) and `npm run check:portable`.
+- `@/…` resolves to `portable/src` first, then `stubs/`.
+- Babel (`babel.config.json`) only exists so Jest can run ES modules.
 
 ## Architecture
 
 - `src/contracts/` — the agreed-but-unbuilt backend contract: `ROUND_STATUS`, hub event/method names (`NewsPrefetch`, `NewsNextDay`, …), `VIDEO_ERROR_KEYS` (`beError*` i18n keys), plus spec fixtures. If backend names change, change them here only.
-- `src/news-video/` — **the code that will be ported to the front** (README's last table maps each file to its destination). `constants.js` (`NEWS_VIDEO`), `validators.js`, `readVideoMetadata.js`, `messages.js`.
+- `portable/src/` — **the code that gets copied into the front**, mirroring its paths: logic in `core/utils/news-video/`, shared components in `core/components/news-video/`, news components and `NewsVideoService.js` under `modules/News/`. `portable/INTEGRATION.md` lists the edits to existing front files and the i18n keys.
+- `stubs/` — the front files and plugins the portable code relies on. `src/i18n/messages.es.js` is the sandbox dictionary.
 - `src/mocks/` — simulated backend. `rules.js` holds the server rules as pure functions (prefetch lead = `min(maxLead, 50% of effective day)`, selection re-evaluation, etc.). `MockCompetitionServer` drives a trading round on timers (works with Jest fake timers): video phase, `NewsPrefetch`, per-day selection, day locking, reconnection, history. `MockCompetitionHub` is the SignalR-like client side; `MockMediaApi` simulates upload with backend-side validation using `file.meta`. The mocks plus `test/integration/mockServer.test.js` are intended as an **executable spec for the backend** — keep them faithful to the functional doc, not just convenient for tests.
 - `src/fakes/` — browser APIs jsdom lacks: `FakeVideoElement` (plays back whatever `file.fakeMedia` describes, resolved via the object-URL map from `installObjectURL`), `FakeCacheStorage`, and `browserStubs.js` (`navigator.connection/storage/userActivation/onLine`, visibility, `makeFakeFile` with a fake `size`). Every stub returns a `restore()`.
 

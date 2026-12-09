@@ -1,8 +1,8 @@
 // Integración I1 + I0: validación de front -> subida al backend simulado -> mensaje del FSD.
 // Reproduce el escenario "Validación en front" y "Validación en back" de "Cómo probar".
 
-import { validateNewsVideoFile, resetMetadataCache } from '../../src/news-video/validators'
-import { translate } from '../../src/news-video/messages'
+import { validateNewsVideoFile, resetMetadataCache } from '@/core/utils/news-video/validators'
+import { MESSAGES_ES } from '../../src/i18n/messages.es'
 import { MockMediaApi } from '../../src/mocks/MockMediaApi'
 import { FakeVideoElement, createFakeVideo } from '../../src/fakes/FakeVideoElement'
 import { installObjectURL, makeFakeFile } from '../../src/fakes/browserStubs'
@@ -12,14 +12,14 @@ const MB = 1048576
 /** Lo que hará el componente de carga de I2, sin UI. */
 async function pickAndUpload (file, api) {
   const front = await validateNewsVideoFile(file, { createVideo: createFakeVideo })
-  if (!front.valid) return { uploaded: false, message: translate(front.errorKey) }
+  if (!front.valid) return { uploaded: false, message: MESSAGES_ES[front.errorKey] }
   const p = api.upload(file)
   jest.advanceTimersByTime(1000)
   try {
     const media = await p
     return { uploaded: true, media }
   } catch (e) {
-    return { uploaded: false, message: translate(e.key) }
+    return { uploaded: false, message: MESSAGES_ES[e.key] }
   }
 }
 

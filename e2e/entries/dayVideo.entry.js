@@ -1,5 +1,5 @@
-import Vue from 'vue'
-import DayVideoSelector from '../../src/news-video/components/DayVideoSelector.vue'
+import { Vue, i18n } from './frontApp'
+import DayVideoSelector from '@/modules/News/Components/DayVideoSelector'
 
 const video = name => ({ url: `/media/${name}`, sizeBytes: 1, durationMs: 10000, width: 1280, height: 720, hasAudio: true, posterUrl: null })
 const params = new URLSearchParams(location.search)
@@ -7,6 +7,7 @@ const params = new URLSearchParams(location.search)
 // Dos días en la misma página para comprobar la independencia entre días.
 window.DayVideoState = { 4: null, 5: null }
 new Vue({
+  i18n,
   el: '#app',
   data: () => ({
     locked: params.get('locked') === '1',

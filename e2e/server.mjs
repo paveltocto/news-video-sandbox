@@ -16,7 +16,7 @@ const routes = {
 }
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mp4': 'video/mp4', '.mov': 'video/quicktime' }
 
-// Respuesta de POST /api/media/videos (forma de uploadResponse del contrato).
+// Respuesta de POST /api/media/videos (forma de uploadResponse del contrato). Estado 200: `http` rechaza otro.
 function handleUpload (req, res) {
   let size = 0
   req.on('data', chunk => { size += chunk.length })

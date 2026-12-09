@@ -1,4 +1,4 @@
-import { readVideoMetadata, VideoMetadataError } from '../../src/news-video/readVideoMetadata'
+import { readVideoMetadata, VideoMetadataError } from '@/core/utils/news-video/readVideoMetadata'
 import { FakeVideoElement, createFakeVideo } from '../../src/fakes/FakeVideoElement'
 import { installObjectURL, makeFakeFile } from '../../src/fakes/browserStubs'
 

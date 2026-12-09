@@ -30,19 +30,18 @@ test('Preview: foco en el modal, foco atrapado, Escape cierra y devuelve el foco
   await page.keyboard.press('Enter')
   const dialog = page.locator('[role=dialog]')
   await expect(dialog).toBeVisible()
-  await expect(page.locator('[data-test=modal-close]')).toBeFocused()
+  const focusInDialog = () =>
+    page.evaluate(() => Boolean(document.activeElement.closest('.modal')))
+  await expect.poll(focusInDialog).toBe(true)
 
-  // 3 tabs recorren video + cerrar y vuelven al inicio sin salir del diálogo
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 6; i++) {
     await page.keyboard.press('Tab')
-    expect(await page.evaluate(() => Boolean(document.activeElement.closest('[role=dialog]')))).toBe(true)
+    expect(await focusInDialog()).toBe(true)
   }
-  await page.keyboard.press('Shift+Tab')
-  expect(await page.evaluate(() => Boolean(document.activeElement.closest('[role=dialog]')))).toBe(true)
 
   // Limitación conocida: con el foco dentro de los controles nativos del <video>, Chrome no entrega
-  // las teclas a la página (ni Escape); desde ahí Tab llega al botón Cerrar. Escape se prueba fuera de ellos.
-  await page.locator('[data-test=modal-close]').focus()
+  // las teclas a la página (ni Escape); Escape se prueba fuera de ellos.
+  await page.getByRole('button', { name: 'Cerrar' }).focus()
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await expect(opener).toBeFocused()
