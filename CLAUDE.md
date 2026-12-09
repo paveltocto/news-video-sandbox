@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 An isolated, phased sandbox implementing the functional spec "Videos en noticias" (news videos) for the SMC front end (`ja-smc-front-end`, Vue 2.7). Nothing here talks to the real backend or front-end repo: every external dependency goes through an adapter that is a mock today and gets swapped for the real thing at integration time. Code comments, README, user-facing messages and test names are in Spanish — keep that convention.
 
-Phase status lives in the README table (I0–I1 done; I2 `NewsVideoField` component onward pending). Update it when a phase lands.
+Phase status lives in the README table. Update it when a phase lands. Production code must be copy-portable to the front: see `portable/README.md` and section 3b of `docs/PLAN.md`.
 
 ## Commands
 
@@ -25,7 +25,9 @@ npm run fixtures                           # regenerate test/fixtures/media/*.mp
 
 - E2E uses `channel: 'chrome'` because Playwright's bundled Chromium lacks H.264/AAC — Google Chrome must be installed.
 - The Playwright `webServer` runs `e2e/build.mjs` (esbuild bundles every `e2e/entries/*.entry.js` into `e2e/.dist/*.js` as IIFE) then `e2e/server.mjs` on port 4173, a local "CDN" with CORS, Range, ETag and immutable Cache-Control. To expose new code to the browser, add an `x.entry.js` that attaches it to `window`, plus a page in `e2e/pages/`.
-- No linter is configured. Babel (`babel.config.json`) only exists so Jest can run ES modules.
+- `npm run lint` (front's ESLint + Prettier rules, scoped to `portable/` and `stubs/`) and `npm run check:portable`.
+- `@/…` resolves to `portable/src` first, then `stubs/`.
+- Babel (`babel.config.json`) only exists so Jest can run ES modules.
 
 ## Architecture
 

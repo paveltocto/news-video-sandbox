@@ -2,6 +2,7 @@
 import { build } from 'esbuild'
 import fs from 'node:fs'
 import { vue2Plugin } from './vue-plugin.mjs'
+import { frontAliasPlugin } from './alias-plugin.mjs'
 
 const entryPoints = Object.fromEntries(
   fs.readdirSync('e2e/entries')
@@ -15,8 +16,8 @@ await build({
   format: 'iife',
   target: 'chrome110',
   logLevel: 'warning',
-  plugins: [vue2Plugin],
-  define: { 'process.env.NODE_ENV': '"development"' },
+  plugins: [frontAliasPlugin, vue2Plugin],
+  define: { 'process.env.NODE_ENV': '"development"', 'process.env.VUE_APP_API_BASE_URL': '""' },
   alias: { vue: 'vue/dist/vue.runtime.esm.js' }
 })
 console.log('bundles:', Object.keys(entryPoints).join(', '))

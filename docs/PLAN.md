@@ -19,7 +19,10 @@
 | I1 Constante y validadores | ✅ Hecha | `src/news-video/{constants,messages,readVideoMetadata,validators}.js` |
 | I2 Componente `NewsVideoField` | ✅ Hecha | `src/news-video/components/NewsVideoField.vue`, `src/news-video/uiMessages.js`, `e2e/vue-plugin.mjs` |
 | I3 Selector por día y Library | ✅ Hecha | `src/news-video/components/{DayVideoSelector,NewsVideoPreviewModal,NewsLibrary}.vue` |
-| I4 a I8 | ⏳ Pendientes | ver sección 6 |
+| R0 Base de portabilidad | ✅ Hecha | `portable/`, `stubs/`, `scripts/check-portable.js`, `e2e/alias-plugin.mjs` |
+| R1 Mover lógica de I1 a `portable/` | ⏳ Pendiente | ver sección 3b |
+| R2 Adaptar componentes de I2 e I3 | ⏳ Pendiente | ver sección 3b |
+| I4 a I8 | ⏳ Pendientes (después de R2) | ver sección 6 |
 
 Al cerrar I1: 103 pruebas de Jest y 10 de Playwright en verde, 100 % de líneas en `src/news-video/`.
 
@@ -43,18 +46,46 @@ Al cerrar I1: 103 pruebas de Jest y 10 de Playwright en verde, 100 % de líneas 
 
 1. **Una fase por vez.** Al terminar una fase, detente y presenta un resumen para revisión. No empieces la siguiente sin aprobación explícita.
 2. **Test primero cuando se pueda:** escribe las pruebas de los criterios de aceptación y luego el código.
-3. **Cierre de fase:** `npm test` y `npm run e2e` en verde, cobertura de líneas ≥ 90 % en el código de producción nuevo (`src/news-video/**`), README actualizado (tabla de fases y decisiones).
+3. **Cierre de fase:** `npm test` y `npm run e2e` en verde, `check:portable` y `lint` sin problemas, cobertura de líneas ≥ 90 % en el código de producción nuevo (`portable/src/**`), README actualizado (tabla de fases y decisiones).
 4. **Resumen para revisión:** qué se hizo, decisiones tomadas, desvíos del plan, dudas abiertas y conteo de pruebas.
 5. **Nada de red real:** sin backend, sin CDN externas. Los E2E usan solo `e2e/server.mjs`.
 6. **No toques I0 e I1** salvo para corregir un bug; si lo haces, dilo en el resumen.
 7. **Commits** (si el sandbox está en git): uno o más por fase, en español, con prefijo `feat(I2): …`, `test(I2): …`.
 
+## 3b. Código copiable al front (manda sobre las secciones 4 y 6)
+
+Todo el código de producción vive en `portable/src/`, con las **mismas rutas que en `ja-smc-front-end`**:
+al integrar se copia encima de su `src/`.
+
+| Carpeta en `portable/src/` | Contenido |
+| --- | --- |
+| `core/utils/news-video/` | constantes, validadores, reglas, lógica pura |
+| `core/components/news-video/` | componentes compartidos (modal de preview, player) |
+| `core/services/news-video/` | precarga y caché |
+| `modules/News/Components/` | `NewsVideoField`, `DayVideoSelector`, filtro de Library |
+| `modules/News/Services/` | `NewsVideoService.js` (adaptador real con `@/http`) |
+
+- Solo archivos nuevos; imports solo a archivos portables, paquetes del front o `@/http`,
+  `@/core/components` y `@/core/mixins` (simulados en `stubs/`). Lo comprueba `npm run check:portable`.
+- Mocks, fakes, stubs y pruebas no se copian.
+- Componentes como en el front: Bootstrap-Vue, `CustomModal`, `$t()`, Stylus, ESLint + Prettier.
+- Los cambios a archivos existentes del front van como fragmentos en `portable/INTEGRATION.md`.
+
+**Fases:** R1 mueve la lógica de I1 y saca `hasValidVideo` y las claves de error de mocks y contratos.
+R2 adapta I2 e I3, crea `NewsVideoService.js` y `INTEGRATION.md`, y se verifica copiando el front a una
+carpeta temporal para correr `build` y `lint` (nunca sobre el repo real). Después siguen I4 a I8.
+
+**A tener en cuenta del front** (reproducido en `stubs/http.js`):
+- `@/http` solo resuelve respuestas con estado `200`: el backend no debe responder `201` en la subida.
+- Sin respuesta (red caída o cancelación) rechaza con `TypeError`.
+- axios 0.21.4 no soporta `signal`: el adaptador usa `CancelToken`.
+
 ## 4. Convenciones de código
 
-- **Estructura:** código de producción en `src/news-video/` (servicios y lógica en `.js`; componentes en `src/news-video/components/*.vue`). Mocks y fakes en `src/mocks/` y `src/fakes/`.
+- **Estructura:** código de producción en `portable/src/` (ver 3b; lo de `src/news-video/` se mueve en R1 y R2). Mocks y fakes en `src/mocks/` y `src/fakes/`.
 - **Pruebas:** unitarias en `test/unit/`, integración en `test/integration/`, E2E en `e2e/specs/` con páginas en `e2e/pages/` y entries en `e2e/entries/`.
 - **Inyección de dependencias:** todo lo del navegador o de la red entra por opciones o props, con valores por defecto reales: `createVideo`, `fetch`, `caches`, `storage` (localStorage), `now`, `random`, `MediaApi`, hub, `resolveSrc`. Así se prueba con fakes y se integra sin cambios.
-- **Vue 2.7 Options API** (igual que el front real). Sin Bootstrap-Vue en el sandbox: usa HTML semántico y deja un comentario donde va `b-modal`/`b-button` al integrar. Los textos visibles pasan por una función `t(key)` (prop o mixin) que en el sandbox usa `translate`.
+- **Vue 2.7 Options API** (igual que el front real). Con Bootstrap-Vue y `CustomModal`, como el front; los textos visibles pasan por `$t(key)`.
 - **Timers:** usa `setTimeout`/`setInterval` (compatibles con `jest.useFakeTimers()`). Para microtareas en fakes usa `Promise.resolve().then`.
 - **Nombres:** los del documento (`NewsVideoPlayer`, `VideoPreloadService`, `AudioActivationModal`, `NewsPrefetch`, `dayVideos`, `isVideoPhase`, etc.).
 - **Accesibilidad:** progreso con `role="progressbar"` y `aria-valuenow`; errores con `aria-describedby` + `aria-live`; radios agrupados en `fieldset` + `legend`; controles con nombre accesible y operables con teclado; modales con foco al abrir, foco atrapado y devuelto al cerrar.

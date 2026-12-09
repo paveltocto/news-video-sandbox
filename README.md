@@ -18,12 +18,16 @@ npm run fixtures   # genera test/fixtures/media/*.mp4 (si no están)
 npm test           # Jest: unitarias + integración
 npm run coverage
 npm run e2e        # Playwright en Chrome real
-npm run test:all
+npm run check:portable  # ¿se puede copiar portable/src sobre el front?
+npm run lint            # reglas ESLint + Prettier del front
+npm run test:all        # check:portable + lint + Jest + E2E
 ```
 
 ## Estructura
 
 ```
+portable/src/       código que se copia al front, con sus mismas rutas (ver portable/README.md)
+stubs/              archivos y plugins que el front ya tiene (@/http, CustomModal, Bootstrap-Vue, i18n)
 src/
   contracts/        tipos JSDoc, nombres de eventos, claves de error y fixtures del documento
   mocks/            backend simulado: reglas puras, MockCompetitionServer, MockCompetitionHub, MockMediaApi
@@ -50,6 +54,9 @@ e2e/
 | I1 | ✅ | `NEWS_VIDEO`, `readVideoMetadata`, validadores, mensajes del FSD |
 | I2 | ✅ | Componente de carga `NewsVideoField` (+ `uiMessages.js`) |
 | I3 | ✅ | Selector de video por día, modal de preview reutilizable y Library parcial |
+| R0 | ✅ | Base de portabilidad: `portable/`, `stubs/`, alias `@`, `check:portable`, lint |
+| R1 | ⏳ | Mover la lógica de I1 a `portable/` |
+| R2 | ⏳ | Adaptar I2 e I3 al front, `NewsVideoService` e `INTEGRATION.md` |
 | I4 | ⏳ | `playWithFallback`, `AudioUnlockService`, preferencia de sonido, `NewsVideoPlayer` |
 | I5 | ⏳ | `VideoPreloadService` (cola, caché, políticas de red) |
 | I6 | ⏳ | Reloj con fase de video y handler `NewsPrefetch` |
