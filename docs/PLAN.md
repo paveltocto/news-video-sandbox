@@ -16,12 +16,12 @@
 | Fase | Estado | Archivos |
 | --- | --- | --- |
 | I0 Contratos, mocks y fakes | ✅ Hecha | `src/contracts/`, `src/mocks/`, `src/fakes/`, `scripts/make-media-fixtures.sh`, `test/fixtures/media/` |
-| I1 Constante y validadores | ✅ Hecha | `portable/src/core/utils/news-video/{constants,readVideoMetadata,validators}.js`, `src/news-video/messages.js` |
-| I2 Componente `NewsVideoField` | ✅ Hecha | `src/news-video/components/NewsVideoField.vue`, `src/news-video/uiMessages.js`, `e2e/vue-plugin.mjs` |
-| I3 Selector por día y Library | ✅ Hecha | `src/news-video/components/{DayVideoSelector,NewsVideoPreviewModal,NewsLibrary}.vue` |
+| I1 Constante y validadores | ✅ Hecha | `portable/src/core/utils/news-video/{constants,readVideoMetadata,validators}.js` |
+| I2 Componente `NewsVideoField` | ✅ Hecha | `portable/src/modules/News/Components/NewsVideoField.vue`, `e2e/vue-plugin.mjs` |
+| I3 Selector por día y Library | ✅ Hecha | `DayVideoSelector`, `NewsVideoFilter`, `NewsVideoPreviewModal`, `NewsVideoPreviewButton` en `portable/src/` |
 | R0 Base de portabilidad | ✅ Hecha | `portable/`, `stubs/`, `scripts/check-portable.js`, `e2e/alias-plugin.mjs` |
 | R1 Mover lógica de I1 a `portable/` | ✅ Hecha | `portable/src/core/utils/news-video/` |
-| R2 Adaptar componentes de I2 e I3 | ⏳ Pendiente | ver sección 3b |
+| R2 Adaptar componentes de I2 e I3 | ✅ Hecha | `portable/src/{core,modules}/`, `portable/INTEGRATION.md` |
 | I4 a I8 | ⏳ Pendientes (después de R2) | ver sección 6 |
 
 Al cerrar I1: 103 pruebas de Jest y 10 de Playwright en verde, 100 % de líneas en `src/news-video/`.
@@ -38,7 +38,7 @@ Al cerrar I1: 103 pruebas de Jest y 10 de Playwright en verde, 100 % de líneas 
 - `src/fakes/FakeCacheStorage.js`: rechaza 206, cuota con `QuotaExceededError`, relleno de respuestas opacas, `makeFakeResponse`, `evictAll()`.
 - `src/fakes/browserStubs.js`: `installObjectURL`, `stubConnection`, `stubStorageEstimate`, `stubUserActivation`, `stubVisibility`, `stubOnline`, `makeFakeFile` (tamaño falso sin reservar memoria).
 - `portable/src/core/utils/news-video/validators.js`: `validateNewsVideoFile` y validadores `videoFileType`, `videoMaxSize`, `videoPlayable`, `videoDuration`, `videoResolution`.
-- `src/news-video/messages.js`: `translate(key)` con la misma firma que `this.$t`.
+- `src/i18n/messages.es.js`: textos del sandbox para `$t`; las claves nuevas van también en `portable/INTEGRATION.md`.
 - `e2e/server.mjs`: "CDN" local con CORS, Range (206), ETag y `Cache-Control: immutable` en `/media/`.
 - `e2e/build.mjs`: empaqueta cada `e2e/entries/x.entry.js` en `e2e/.dist/x.js`.
 
@@ -82,7 +82,7 @@ carpeta temporal para correr `build` y `lint` (nunca sobre el repo real). Despu�
 
 ## 4. Convenciones de código
 
-- **Estructura:** código de producción en `portable/src/` (ver 3b; lo de `src/news-video/` se mueve en R1 y R2). Mocks y fakes en `src/mocks/` y `src/fakes/`.
+- **Estructura:** código de producción en `portable/src/` (ver 3b). Mocks y fakes en `src/mocks/` y `src/fakes/`.
 - **Pruebas:** unitarias en `test/unit/`, integración en `test/integration/`, E2E en `e2e/specs/` con páginas en `e2e/pages/` y entries en `e2e/entries/`.
 - **Inyección de dependencias:** todo lo del navegador o de la red entra por opciones o props, con valores por defecto reales: `createVideo`, `fetch`, `caches`, `storage` (localStorage), `now`, `random`, `MediaApi`, hub, `resolveSrc`. Así se prueba con fakes y se integra sin cambios.
 - **Vue 2.7 Options API** (igual que el front real). Con Bootstrap-Vue y `CustomModal`, como el front; los textos visibles pasan por `$t(key)`.
@@ -229,14 +229,14 @@ Cada valor pendiente del documento debe quedar como opción configurable, no fij
 **Depende de:** I0.
 
 **Alcance**
-- `src/news-video/dayClock.js`: reducer puro `dayClock(state, event) → { state, effects }` con eventos `tick` (1 s), `phaseTick(ms)`, `phaseEnd`, `load(payload)` (TradingRoundUpdate/Start/TimelineRefresh), `pause`, `resume`.
+- `portable/src/core/utils/news-video/dayClock.js`: reducer puro `dayClock(state, event) → { state, effects }` con eventos `tick` (1 s), `phaseTick(ms)`, `phaseEnd`, `load(payload)` (TradingRoundUpdate/Start/TimelineRefresh), `pause`, `resume`.
   - Replica `startDayCount` del front: al llegar a `secondsPerDay` (comparando con `>=`) avanza el día; si el día nuevo está en `dayVideos` y `day <= numberOfDays`, pasa a `VIDEO` con `remainingMs = durationMs` y emite el efecto `startVideoPhase`; al terminar vuelve a `IN_PROGRESS` con `daySeconds = 0` y emite `fetchDayData(day)`.
   - Respeta `dayExceptions` para la duración efectiva.
   - `load` con `status: VIDEO` reconstruye la fase con `videoPhaseRemainingMs`.
   - Un `load` en plena fase corrige `remainingMs` sin reiniciar la fase (el `key` del player no cambia).
 - Predicados: `isVideoPhase`, `isTradingRound` (`isInProgress || isPaused || isCountdown || isVideoPhase`), `isTradingBlocked` (`isPaused || isCountdown || isVideoPhase`), `shouldFetchNews(prevKey, state)` que simula la clave `${day}|${isInProgress}` del watcher.
 - `createNewsPrefetchHandler({ service, getRoundId, isEnabled, priority })`: ignora otro `roundId` y encola con P2 (o P0 si llega durante la fase de ese día).
-- `src/news-video/timelineAdapter.js`: conecta el reducer a timers reales y a un hub; es lo que se integrará en `ws-competition-timeline.js`.
+- `portable/src/core/services/news-video/timelineAdapter.js`: conecta el reducer a timers reales y a un hub; es lo que se integrará en `ws-competition-timeline.js`.
 
 **Criterios de aceptación**
 - Reproduce el ejemplo del documento: t=0 día 3; t=30 prefetch; t=60 fase; t=70 noticias y reloj desde 0; t=130 fin del día 4.

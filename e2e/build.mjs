@@ -16,8 +16,10 @@ await build({
   format: 'iife',
   target: 'chrome110',
   logLevel: 'warning',
+  // como vue-cli: los `.vue` se importan sin extensión
+  resolveExtensions: ['.js', '.vue', '.json'],
   plugins: [frontAliasPlugin, vue2Plugin],
-  define: { 'process.env.NODE_ENV': '"development"', 'process.env.VUE_APP_API_BASE_URL': '""' },
+  define: { 'process.env.NODE_ENV': '"development"', 'process.env.VUE_APP_API_BASE_URL': '"/"' },
   alias: { vue: 'vue/dist/vue.runtime.esm.js' }
 })
 console.log('bundles:', Object.keys(entryPoints).join(', '))

@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { mountFront } from '../support/front'
 import NewsFormDemo from './NewsFormDemo.vue'
 import { MockMediaApi } from '../../src/mocks/MockMediaApi'
 import { FakeVideoElement, createFakeVideo } from '../../src/fakes/FakeVideoElement'
@@ -11,7 +11,7 @@ beforeEach(() => {
   FakeVideoElement.reset()
   resetMetadataCache()
   urls = installObjectURL()
-  wrapper = mount(NewsFormDemo, {
+  wrapper = mountFront(NewsFormDemo, {
     propsData: { mediaApi: new MockMediaApi(), validateOptions: { createVideo: createFakeVideo } }
   })
 })

@@ -14,7 +14,7 @@
 
 <script>
 // Formulario de prueba: así se enchufa NewsVideoField en el editor de noticias.
-import NewsVideoField from '../../src/news-video/components/NewsVideoField.vue'
+import NewsVideoField from '@/modules/News/Components/NewsVideoField'
 
 export default {
   components: { NewsVideoField },

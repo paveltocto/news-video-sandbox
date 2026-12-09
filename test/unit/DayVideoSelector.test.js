@@ -1,5 +1,5 @@
-import { mount } from '@vue/test-utils'
-import DayVideoSelector from '../../src/news-video/components/DayVideoSelector.vue'
+import DayVideoSelector from '@/modules/News/Components/DayVideoSelector'
+import { mountFront, dialog, modalVideo, modalClose } from '../support/front'
 import { makeNews, makeVideo } from '../../src/contracts/fixtures'
 
 let wrappers = []
@@ -12,10 +12,11 @@ const news = () => [
   makeNews(43, { ...makeVideo({ id: 'c' }), valid: false })
 ]
 const build = (props = {}) => {
-  const w = mount(DayVideoSelector, { attachTo: document.body, propsData: { day: 4, news: news(), selectedVideoNewsId: 41, ...props } })
+  const w = mountFront(DayVideoSelector, { propsData: { day: 4, news: news(), selectedVideoNewsId: 41, ...props } })
   wrappers.push(w)
   return w
 }
+const settle = () => new Promise(resolve => setTimeout(resolve, 60))
 const radios = w => w.findAll('input[type=radio]')
 
 describe('DayVideoSelector: render', () => {
@@ -91,10 +92,12 @@ describe('DayVideoSelector: Preview y bloqueo', () => {
   it('Preview abre el modal con el video de esa noticia y se cierra', async () => {
     const w = build()
     await w.findAll('[data-test=preview]').at(1).trigger('click')
-    expect(w.find('[role=dialog] video').attributes('src')).toBe('https://cdn.example.test/videos/b.mp4')
-    expect(w.find('[role=dialog] h2').text()).toBe('Noticia 42')
-    await w.find('[data-test=modal-close]').trigger('click')
-    expect(w.find('[role=dialog]').exists()).toBe(false)
+    await settle()
+    expect(modalVideo().getAttribute('src')).toBe('https://cdn.example.test/videos/b.mp4')
+    expect(dialog().querySelector('h2').textContent.trim()).toBe('Noticia 42')
+    modalClose().click()
+    await settle()
+    expect(dialog()).toBeNull()
   })
 
   it('los Preview tienen nombre accesible con el título', () => {
@@ -110,7 +113,8 @@ describe('DayVideoSelector: Preview y bloqueo', () => {
     w.vm.onSelect(42)
     expect(w.emitted().select).toBeUndefined()
     await w.find('[data-test=preview]').trigger('click')
-    expect(w.find('[role=dialog]').exists()).toBe(true)
+    await settle()
+    expect(dialog()).not.toBeNull()
   })
 
   it('sin bloqueo no hay aviso', () => {

@@ -13,8 +13,7 @@
 
 <script>
 // Enchufa DayVideoSelector a un MockCompetitionServer: la UI solo muestra lo que devuelve el servidor.
-import DayVideoSelector from '../../src/news-video/components/DayVideoSelector.vue'
-import { translate } from '../../src/news-video/messages'
+import DayVideoSelector from '@/modules/News/Components/DayVideoSelector'
 
 export default {
   components: { DayVideoSelector },
@@ -31,7 +30,7 @@ export default {
       try {
         this.server.selectVideo(this.day, id)
       } catch (e) {
-        this.error = translate(e.key)
+        this.error = this.$t(e.key)
       }
       this.refresh()
     }

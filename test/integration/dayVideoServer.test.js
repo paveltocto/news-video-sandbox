@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { mountFront } from '../support/front'
 import DayVideoDemo from './DayVideoDemo.vue'
 import { MockCompetitionServer } from '../../src/mocks/MockCompetitionServer'
 import { makeNews, makeVideo } from '../../src/contracts/fixtures'
@@ -16,7 +16,7 @@ function build () {
       4: { news: [makeNews(40), makeNews(41, makeVideo({ id: 'a', durationMs: 5000 })), makeNews(42, makeVideo({ id: 'b', durationMs: 5000 }))] }
     }
   })
-  w = mount(DayVideoDemo, { attachTo: document.body, propsData: { server, day: 4 } })
+  w = mountFront(DayVideoDemo, { propsData: { server, day: 4 } })
   return server
 }
 const checkedId = () => {

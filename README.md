@@ -32,7 +32,7 @@ src/
   contracts/        tipos JSDoc, nombres de eventos, claves de error y fixtures del documento
   mocks/            backend simulado: reglas puras, MockCompetitionServer, MockCompetitionHub, MockMediaApi
   fakes/            APIs del navegador para jsdom: <video>, Cache Storage, navigator.*, object URLs
-  news-video/       código que se lleva al front (mensajes y componentes .vue, hasta que R2 los pase a portable/)
+  i18n/             textos en español del sandbox
 test/
   unit/             reglas, validadores, metadatos, mocks y fakes
   integration/      servidor simulado de punta a punta, flujo validación -> subida -> mensaje,
@@ -56,7 +56,7 @@ e2e/
 | I3 | ✅ | Selector de video por día, modal de preview reutilizable y Library parcial |
 | R0 | ✅ | Base de portabilidad: `portable/`, `stubs/`, alias `@`, `check:portable`, lint |
 | R1 | ✅ | Mover la lógica de I1 a `portable/` |
-| R2 | ⏳ | Adaptar I2 e I3 al front, `NewsVideoService` e `INTEGRATION.md` |
+| R2 | ✅ | Adaptar I2 e I3 al front, `NewsVideoService` e `INTEGRATION.md` |
 | I4 | ⏳ | `playWithFallback`, `AudioUnlockService`, preferencia de sonido, `NewsVideoPlayer` |
 | I5 | ⏳ | `VideoPreloadService` (cola, caché, políticas de red) |
 | I6 | ⏳ | Reloj con fase de video y handler `NewsPrefetch` |
@@ -89,28 +89,22 @@ e2e/
 - **Reemplazo seguro:** el video anterior se conserva hasta que el nuevo termina de subir; si falla, sigue el anterior.
 - **Reintento solo para errores de red:** se conserva el `File` y no hay que volver a elegirlo. Los errores del
   backend (`beError*`) exigen elegir otro archivo. Cancelar (`AbortController`) no es un error.
-- **Textos de UI en `uiMessages.js`** (no en `messages.js`, que es de I1); `t(key)` busca ahí y luego en los `beError*`.
-- **E2E con `.vue`:** `e2e/vue-plugin.mjs` compila SFC con `vue-template-compiler`; `e2e/server.mjs` atiende
-  `POST /api/media/videos` y `e2e/support/xhrMediaApi.js` lo consume (solo de prueba, con el contrato de `MockMediaApi`).
+- **Textos con `$t`**, como el front; el diccionario del sandbox está en `src/i18n/messages.es.js`.
+- **E2E con `.vue`:** `e2e/vue-plugin.mjs` compila los SFC; el campo usa el `NewsVideoService` real contra
+  `POST /api/media/videos` de `e2e/server.mjs`.
 - **Selector de día (I3):** el front solo muestra `selectedVideoNewsId` del servidor; si viene `null` y hay videos,
   marca la primera noticia con video y emite `select` una vez (no en días bloqueados). Con `locked` los radios
   se deshabilitan pero el Preview sigue disponible (es solo para ver).
-- **`NewsVideoPreviewModal`:** foco al abrir, foco atrapado, Escape (listener en captura sobre `document`) y foco devuelto.
-  Limitación conocida: con el foco dentro de los controles nativos del `<video>`, Chrome no entrega teclas a la página
-  (tampoco Escape); desde ahí Tab llega al botón Cerrar. `NewsVideoField` (I2) conserva su preview en línea; migrarlo
-  al modal queda para cuando se integre.
-- **Library (parcial):** `NewsLibrary.vue` filtra "Con video" en el cliente y emite `filter-change`; al integrar el filtro pasa al backend.
+- **`NewsVideoPreviewModal`:** usa el `CustomModal` del front (foco, foco atrapado y devuelto). Se agrega Escape,
+  que `CustomModal` desactiva. Con el foco dentro de los controles nativos del `<video>`, Chrome no entrega teclas.
+- **Library:** `NewsVideoFilter` y `NewsVideoPreviewButton` se insertan en `ListNewsPage`; el filtro pasa al backend.
+- **Radio del selector:** marcado de Bootstrap con `input` controlado, porque `b-form-radio` guarda estado propio.
+- **`NewsVideoField` emite `busy`** para que el formulario no guarde a mitad de una subida.
 - **El servidor simulado es especificación ejecutable:** `src/mocks/rules.js` y
   `test/integration/mockServer.test.js` describen lo que tiene que hacer el backend
   (lead, reevaluación, bloqueo, reenvío de NewsPrefetch, historial).
 
 ## Cómo se integra después en el front
 
-| Sandbox | Destino en el front |
-| --- | --- |
-| `portable/src/core/utils/news-video/` (constante, validadores, metadatos, reglas, claves de error) | la misma ruta en el front; se copia tal cual |
-| `news-video/components/NewsVideoField.vue` | formulario de noticias (editor); botones -> `b-button`, preview -> `b-modal` |
-| `news-video/components/{DayVideoSelector,NewsVideoPreviewModal,NewsLibrary}.vue` | editor de noticias (selector por día), modal compartido, Library |
-| `news-video/uiMessages.js` | i18n del front (`newsVideo*`) |
-| `news-video/messages.js` | claves en i18n y en `FILE_UPLOAD_ERRORS` de `ErrorHandler.js` |
-| `contracts/types.js` `ROUND_STATUS` | mapear a `TRADING_ROUND_STATUS` (valor de `VIDEO` a acordar) |
+Ver [portable/INTEGRATION.md](portable/INTEGRATION.md): copiar `portable/src/`, los cambios en
+archivos existentes, las claves de traducción y el contrato pendiente con backend.
