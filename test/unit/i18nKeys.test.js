@@ -10,7 +10,9 @@ const sources = dir =>
     return e.isDirectory() ? sources(full) : [fs.readFileSync(full, 'utf8')]
   })
 const code = sources(path.join(root, 'portable/src')).join('\n')
+// `newsVideoSound` es la clave de sessionStorage, no un texto.
 const used = [...new Set(code.match(/\b(newsVideo[A-Z]\w+|beError\w+)\b(?=')/g))]
+  .filter(key => key !== 'newsVideoSound')
 const guide = fs.readFileSync(path.join(root, 'portable/INTEGRATION.md'), 'utf8')
 
 it('encuentra claves en el código', () => {

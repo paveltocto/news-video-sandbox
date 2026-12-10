@@ -57,7 +57,7 @@ e2e/
 | R0 | ✅ | Base de portabilidad: `portable/`, `stubs/`, alias `@`, `check:portable`, lint |
 | R1 | ✅ | Mover la lógica de I1 a `portable/` |
 | R2 | ✅ | Adaptar I2 e I3 al front, `NewsVideoService` e `INTEGRATION.md` |
-| I4 | ⏳ | `playWithFallback`, `AudioUnlockService`, preferencia de sonido, `NewsVideoPlayer` |
+| I4 | ✅ | `playWithFallback`, `AudioUnlockService`, preferencia de sonido, `NewsVideoPlayer` |
 | I5 | ⏳ | `VideoPreloadService` (cola, caché, políticas de red) |
 | I6 | ⏳ | Reloj con fase de video y handler `NewsPrefetch` |
 | I7 | ⏳ | Modal de audio, aviso de fase, video en NewsModal e Historical News |
@@ -70,7 +70,7 @@ e2e/
 | Tolerancia de duración | 0 s | `NEWS_VIDEO.durationToleranceSec` |
 | Video vertical 1080×1920 | Se rechaza | `NEWS_VIDEO.allowPortrait` |
 | Bloqueo del día | Al empezar su video | `MockCompetitionServer({ lockAt })` |
-| Video que arranca tarde | Se corta al arrancar el reloj | I4 |
+| Video que arranca tarde | Se corta al arrancar el reloj | prop `latePolicy` de `NewsVideoPlayer` (`cut`/`finish`) |
 | Mercado durante la fase | Cerrado | I6 |
 
 ## Decisiones de implementación
@@ -103,6 +103,13 @@ e2e/
 - **El servidor simulado es especificación ejecutable:** `src/mocks/rules.js` y
   `test/integration/mockServer.test.js` describen lo que tiene que hacer el backend
   (lead, reevaluación, bloqueo, reenvío de NewsPrefetch, historial).
+- **Sonido del player (I4):** `audioEnabled` es `true` por defecto; las pantallas del board que no deben sonar
+  pasan `false` (siempre silenciado y sin botones). La preferencia `newsVideoSound` solo cambia con una acción
+  del usuario, nunca por el fallback automático.
+- **Entrada tarde (I4):** con `startAtMs > 0` se suma además lo que tardó en cargar el video.
+- **`<video>` en Jest (I4):** `src/fakes/fakeMediaElement.js` hace que el elemento real de una plantilla se
+  comporte como `FakeVideoElement`.
+- **Autoplay en E2E (I4):** el proyecto `chrome` usa la política normal; `autoplay-flag` simula el kiosko.
 
 ## Cómo se integra después en el front
 

@@ -10,6 +10,18 @@ module.exports = defineConfig({
     channel: 'chrome',
     headless: true
   },
+  projects: [
+    {
+      name: 'chrome',
+      testIgnore: /AutoplayFlag/
+    },
+    {
+      // Board en kiosko: autoplay con sonido permitido sin gesto.
+      name: 'autoplay-flag',
+      testMatch: /AutoplayFlag/,
+      use: { launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } }
+    }
+  ],
   webServer: {
     command: 'node e2e/build.mjs && node e2e/server.mjs 4173',
     url: 'http://localhost:4173/pages/validate.html',

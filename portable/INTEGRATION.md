@@ -145,6 +145,11 @@ Los componentes traducen la clave directamente. Para el resto de la app, agregar
 | `newsVideoLockedHint` | Este día ya empezó: el video ya no se puede cambiar. | This day has already started: the video can no longer be changed. |
 | `newsVideoPreviewTitle` | Preview del video | Video preview |
 | `newsVideoLibraryFilter` | Con video | With video |
+| `newsVideoPlay` | Reproducir | Play |
+| `newsVideoUnmute` | Activar sonido | Turn sound on |
+| `newsVideoMute` | Silenciar | Mute |
+| `newsVideoLoading` | Cargando video… | Loading video… |
+| `newsVideoPlayError` | No se pudo reproducir el video. | The video could not be played. |
 | `beErrorInvalidVideoFormat` | Formato de archivo no válido (debe ser MP4). | Invalid file format (it must be MP4). |
 | `beErrorInvalidVideoCodec` | El video no tiene la codificación requerida (H.264). | The video does not use the required encoding (H.264). |
 | `beErrorVideoTooLong` | El video supera la duración máxima permitida (máximo 15 segundos). | The video exceeds the maximum duration (15 seconds). |
@@ -161,3 +166,29 @@ Los componentes traducen la clave directamente. Para el resto de la app, agregar
 - "Guardar como": definir si la copia hereda el video cuando no se envía `videoMediaId`.
 - DTO de noticia (formulario y listado): `video: { url, ... }`.
 - Listado: parámetro `hasVideo` (nombre propuesto).
+
+## 8. Reproductor (`NewsVideoPlayer`)
+
+`src/core/components/news-video/NewsVideoPlayer.vue` no necesita cambios en archivos existentes todavía:
+se monta en la Big Screen, `NewsModal` e Historical News (fase I7).
+
+```vue
+<news-video-player
+  :key="day"
+  :video="selectedVideo"
+  :title="newsTitle"
+  :resolve-src="resolveSrc"
+  autoplay
+  :start-at-ms="selectedVideo.durationMs - remainingMs"
+  :phase-ends-at="phaseEndsAt"
+/>
+```
+
+- `key` = día: cada instancia reproduce un solo video.
+- `resolveSrc` es opcional (por defecto, la URL remota); con la precarga (I5) será `getPlayableSrc`.
+  Si devuelve un blob URL, el player lo revoca al desmontarse.
+- En las pantallas del board que no deben sonar: `:audio-enabled="false"`.
+- Historical News: sin `autoplay` y con `controls`.
+- `audioUnlockService.start()` (`core/services/news-video/AudioUnlockService.js`) se llama al arrancar la
+  pantalla que muestre el modal "Activar audio" (I7).
+- Eventos: `state` (`sound` | `muted` | `blocked`), `ended`, `cut`, `error`.
