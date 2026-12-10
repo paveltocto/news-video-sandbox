@@ -19,7 +19,10 @@ export function createVideoPreloadService(options = {}) {
   const cancelLater = id => (options.clearTimeout || clearTimeout)(id)
 
   const store = createVideoCacheStore({
-    getCaches: () => options.caches || win().caches
+    getCaches: () => options.caches || win().caches,
+    getStorage: () => options.storage || win().localStorage,
+    getNavigator: () => options.navigator || win().navigator,
+    now: () => (options.now ? options.now() : Date.now())
   })
 
   // Descargas pendientes o en curso: url -> job. Evita bajar dos veces el mismo archivo.
@@ -34,6 +37,7 @@ export function createVideoPreloadService(options = {}) {
   const runningCount = () => [...jobs.values()].filter(job => job.status === 'running').length
 
   const settle = (job, stored) => {
+    store.release(job)
     jobs.delete(job.url)
     job.resolve(stored)
   }

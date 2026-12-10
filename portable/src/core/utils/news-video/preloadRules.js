@@ -26,3 +26,45 @@ export const RETRY_DELAYS_MS = Object.freeze([1000, 3000])
 
 /** Menor número = se descarga antes. */
 export const PRIORITY_RANK = Object.freeze({ P0: 0, P2: 2, P3: 3 })
+
+/**
+ * Tipo de una entrada respecto del día que se está jugando. Sin día actual conocido,
+ * se usa el que se guardó al encolar.
+ * @returns {'current'|'next'|'historic'|'previous'}
+ */
+export function classifyEntry(entry, current) {
+  if (!current) return entry.kind
+  if (entry.roundId !== undefined && `${entry.roundId}` !== `${current.roundId}`) return 'previous'
+  if (entry.day === undefined) return entry.kind
+  if (entry.day < current.day) return 'historic'
+  return entry.day === current.day ? 'current' : 'next'
+}
+
+// Orden de borrado. `current` y `next` no aparecen: nunca se borran.
+const EVICTION_ORDER = { historic: 0, previous: 1 }
+
+/**
+ * Qué borrar (LRU) para que entren `needBytes` en `needEntries` videos más.
+ * @returns {{ fits: boolean, urls: string[] }} si no entra, `urls` es todo lo borrable
+ */
+export function pickEvictions(entries, options) {
+  const { needBytes, needEntries = 1, maxBytes, maxEntries, current } = options
+  const all = Object.entries(entries)
+  let bytes = all.reduce((total, [, entry]) => total + entry.sizeBytes, 0)
+  let count = all.length
+  const fits = () => bytes + needBytes <= maxBytes && count + needEntries <= maxEntries
+
+  const candidates = all
+    .map(([url, entry]) => ({ url, entry, order: EVICTION_ORDER[classifyEntry(entry, current)] }))
+    .filter(candidate => candidate.order !== undefined)
+    .sort((a, b) => a.order - b.order || a.entry.lastUsedAt - b.entry.lastUsedAt)
+
+  const urls = []
+  for (const { url, entry } of candidates) {
+    if (fits()) break
+    urls.push(url)
+    bytes -= entry.sizeBytes
+    count -= 1
+  }
+  return { fits: fits(), urls }
+}
