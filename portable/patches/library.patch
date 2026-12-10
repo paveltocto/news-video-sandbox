@@ -1,0 +1,47 @@
+diff --git a/src/modules/News/Pages/ListNewsPage.vue b/src/modules/News/Pages/ListNewsPage.vue
+index 6a0e63e..4e6842c 100644
+--- a/src/modules/News/Pages/ListNewsPage.vue
++++ b/src/modules/News/Pages/ListNewsPage.vue
+@@ -23,6 +23,9 @@
+             placeholder="newsSearchBarPlaceholder"
+           />
+         </div>
++        <div class="col-lg-12">
++          <news-video-filter v-model="onlyWithVideo" />
++        </div>
+         <div class="card-body">
+           <b-table-simple responsive fixed class="custom-table" :aria-label="$t('labelNews')">
+             <b-thead>
+@@ -153,6 +156,7 @@
+                   <p class="overflow-by-line-4">{{ news.content }}</p>
+                 </b-td>
+                 <b-td class="content-btn-actions">
++                  <news-video-preview-button :news="news" />
+                   <b-button
+                     class="common-btn-tooltip view-button"
+                     @click="validateExistingNews(news)"
+@@ -263,13 +267,14 @@
+ import { NewsServices } from '../Services'
+ import { CustomModal, CustomTooltip, Pagination, SearchBar } from '@/core/components'
+ import NewsDetailModal from '../Components/NewsDetailModal'
++import newsVideoListMixin from '../Mixins/newsVideoListMixin'
+ import { Constants, Utils } from '@/core/utils'
+ import { TableMixin, CustomModalMixin } from '@/core/mixins'
+ import { mapGetters } from 'vuex'
+ 
+ export default {
+   name: 'ListNewsPage',
+-  mixins: [TableMixin, CustomModalMixin],
++  mixins: [TableMixin, CustomModalMixin, newsVideoListMixin],
+   components: {
+     NewsDetailModal,
+     SearchBar,
+@@ -301,7 +306,7 @@ export default {
+   methods: {
+     async loadList() {
+       this.$store.dispatch('app/setLoading', { loading: true })
+-      const params = { ...this.tableParams, ...{ pageSize: this.pageSize } }
++      const params = { ...this.tableParams, pageSize: this.pageSize, ...this.videoParams() }
+       let response = await NewsServices.getNews(params)
+       if (!response.success) {
+         this.$store.dispatch('app/setLoading', { loading: false })

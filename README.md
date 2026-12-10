@@ -19,14 +19,18 @@ npm test           # Jest: unitarias + integración
 npm run coverage
 npm run e2e        # Playwright en Chrome real
 npm run check:portable  # ¿se puede copiar portable/src sobre el front?
+npm run check:patches   # ¿los parches todavía se aplican sobre el front? (solo lee)
 npm run lint            # reglas ESLint + Prettier del front
-npm run test:all        # check:portable + lint + Jest + E2E
+npm run test:all        # check:portable + check:patches + lint + Jest + E2E
+node scripts/copy-to-front.js upload   # qué se copiaría al front (--apply copia)
 ```
 
 ## Estructura
 
 ```
 portable/src/       código que se copia al front, con sus mismas rutas (ver portable/README.md)
+portable/           además: features.json, patches/ e i18n/ para integrar por función
+scripts/            check-portable, check-patches y copy-to-front
 stubs/              archivos y plugins que el front ya tiene (@/http, CustomModal, Bootstrap-Vue, i18n)
 src/
   contracts/        tipos JSDoc, nombres de eventos, claves de error y fixtures del documento
@@ -59,6 +63,7 @@ e2e/
 | R2 | ✅ | Adaptar I2 e I3 al front, `NewsVideoService` e `INTEGRATION.md` |
 | I4 | ✅ | `playWithFallback`, `AudioUnlockService`, preferencia de sonido, `NewsVideoPlayer` |
 | I5 | ✅ | `VideoPreloadService` (cola, caché, políticas de red) |
+| R3 | ✅ | Integración por función: `copy-to-front.js`, parches, i18n en un solo archivo |
 | I6 | ⏳ | Reloj con fase de video y handler `NewsPrefetch` |
 | I7 | ⏳ | Modal de audio, aviso de fase, video en NewsModal e Historical News |
 | I8 | ⏳ | Arnés de simulación y E2E de punta a punta |
@@ -82,14 +87,14 @@ e2e/
 - **No reproducible -> mensaje de códec:** archivo corrupto o códec no soportado muestran
   "El video no tiene la codificación requerida (H.264)."
 - **MIME vacío con `.mp4` se acepta:** algunos Windows no informan el tipo; el backend revisa la firma.
-- **Una sola lectura por archivo:** `videoPlayable`, `videoDuration` y `videoResolution` comparten
-  los metadatos (`WeakMap`), así el `<video>` oculto se crea una vez.
+- **Una sola lectura por archivo:** los metadatos se memorizan por `File` (`WeakMap`), así el
+  `<video>` oculto se crea una vez.
 - **`NewsVideoField` (I2):** `value` es el `video` del DTO y `input` emite `{ videoMediaId, video }`
   (`{ null, null }` al eliminar). No es un `v-model` puro: el padre guarda ambos valores.
 - **Reemplazo seguro:** el video anterior se conserva hasta que el nuevo termina de subir; si falla, sigue el anterior.
 - **Reintento solo para errores de red:** se conserva el `File` y no hay que volver a elegirlo. Los errores del
   backend (`beError*`) exigen elegir otro archivo. Cancelar (`AbortController`) no es un error.
-- **Textos con `$t`**, como el front; el diccionario del sandbox está en `src/i18n/messages.es.js`.
+- **Textos con `$t`**, como el front; la única fuente es `portable/i18n/news-video.json`.
 - **E2E con `.vue`:** `e2e/vue-plugin.mjs` compila los SFC; el campo usa el `NewsVideoService` real contra
   `POST /api/media/videos` de `e2e/server.mjs`.
 - **Selector de día (I3):** el front solo muestra `selectedVideoNewsId` del servidor; si viene `null` y hay videos,
@@ -97,7 +102,7 @@ e2e/
   se deshabilitan pero el Preview sigue disponible (es solo para ver).
 - **`NewsVideoPreviewModal`:** usa el `CustomModal` del front (foco, foco atrapado y devuelto). Se agrega Escape,
   que `CustomModal` desactiva. Con el foco dentro de los controles nativos del `<video>`, Chrome no entrega teclas.
-- **Library:** `NewsVideoFilter` y `NewsVideoPreviewButton` se insertan en `ListNewsPage`; el filtro pasa al backend.
+- **Library:** `newsVideoListMixin` lleva el filtro y el Preview a `ListNewsPage`; el filtro pasa al backend.
 - **Radio del selector:** marcado de Bootstrap con `input` controlado, porque `b-form-radio` guarda estado propio.
 - **`NewsVideoField` emite `busy`** para que el formulario no guarde a mitad de una subida.
 - **El servidor simulado es especificación ejecutable:** `src/mocks/rules.js` y
@@ -119,5 +124,6 @@ e2e/
 
 ## Cómo se integra después en el front
 
-Ver [portable/INTEGRATION.md](portable/INTEGRATION.md): copiar `portable/src/`, los cambios en
-archivos existentes, las claves de traducción y el contrato pendiente con backend.
+Ver [portable/INTEGRATION.md](portable/INTEGRATION.md): por cada función, qué se copia, qué parche
+se aplica, qué claves de traducción necesita y qué falta del backend. Las diferencias con el plan del
+front están en [docs/DIFERENCIAS_FRONT.md](docs/DIFERENCIAS_FRONT.md).

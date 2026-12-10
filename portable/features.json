@@ -1,0 +1,45 @@
+{
+  "upload": {
+    "description": "Subir, ver y eliminar el video en el formulario de noticias",
+    "patch": "upload.patch",
+    "entries": [
+      "modules/News/Components/NewsVideoSection.vue",
+      "core/utils/news-video/newsFormData.js"
+    ]
+  },
+  "library": {
+    "description": "Filtro \"Con video\" y Preview en la Library",
+    "patch": "library.patch",
+    "entries": [
+      "modules/News/Mixins/newsVideoListMixin.js"
+    ]
+  },
+  "day-selector": {
+    "description": "Radio buttons del video de cada día",
+    "patch": null,
+    "entries": [
+      "modules/News/Components/DayVideoSelector.vue"
+    ]
+  },
+  "player": {
+    "description": "Reproductor con fallback de autoplay",
+    "patch": null,
+    "entries": [
+      "core/components/news-video/NewsVideoPlayer.vue"
+    ]
+  },
+  "preload": {
+    "description": "Precarga del video del día siguiente",
+    "patch": "preload.patch",
+    "entries": [
+      "core/mixins/news-video/videoPreloadMixin.js"
+    ]
+  },
+  "audio-unlock": {
+    "description": "Detección del primer gesto (se usa en I7)",
+    "patch": null,
+    "entries": [
+      "core/services/news-video/AudioUnlockService.js"
+    ]
+  }
+}

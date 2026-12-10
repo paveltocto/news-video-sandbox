@@ -1,104 +1,103 @@
 # Integración en `ja-smc-front-end`
 
-## 1. Copiar
+Cada función se integra por separado: se copian solo sus archivos, se aplica su parche (si tiene)
+y se cargan sus claves de traducción. Las diferencias con el plan que ya existe en el front están en
+[docs/DIFERENCIAS_FRONT.md](../docs/DIFERENCIAS_FRONT.md).
 
-Desde el sandbox: `cp -R portable/src/ ../ja-smc-front-end/src/`. Solo agrega archivos
-(`npm run check:portable` lo comprueba). No requiere paquetes nuevos.
+## Pasos
 
-## 2. Formulario de noticias (`src/modules/News/Components/NewsForm.vue`)
+Desde el sandbox:
 
-El video aplica a newsletters y alertas. El mismo formulario sirve a Library, Templates y competencias.
-
-Template, justo después del `</b-form-group>` con `id="newsFile"`:
-
-```html
-    <news-video-field
-      :value="video"
-      :disabled="loading"
-      @input="onVideo"
-      @busy="videoBusy = $event"
-    />
+```bash
+node scripts/copy-to-front.js upload              # muestra archivos, parche y claves; no copia
+node scripts/copy-to-front.js upload --apply      # copia
 ```
 
-Import y registro:
+Después, desde el repo del front:
 
-```js
-import NewsVideoField from './NewsVideoField'
-// components: { ..., NewsVideoField }
+```bash
+git apply --3way <sandbox>/portable/patches/upload.patch   # el script imprime la ruta completa
+yarn lint --no-fix && yarn format:check && yarn build
 ```
 
-En `data()`:
+- Se pueden pedir varias funciones (`upload library`) o `all`. Por defecto el destino es
+  `../ja-smc-front-end`; se cambia con `--front=<carpeta>` o `FRONT_DIR`.
+- El script nunca sobrescribe un archivo distinto. Para actualizar una función ya integrada hay que
+  comparar y copiar a mano los archivos marcados como `distinto`.
+- `git apply --3way` deja los cambios agregados al índice de git; sin `--3way` quedan sin agregar.
+- Los parches se generaron sobre `staging` (`07fe4d8e`). `npm run check:patches` avisa si el front
+  cambió y ya no se aplican (solo lee).
+- No requiere paquetes nuevos.
 
-```js
-      video: null,
-      videoMediaId: undefined, // undefined = sin cambios; null = eliminar
-      videoBusy: false,
-```
+## Resumen
 
-En `methods`:
+| Función | Parche | Archivos del front que toca | Se ve en la app |
+| --- | --- | --- | --- |
+| `upload` | `upload.patch` | `NewsForm.vue` | Sí |
+| `library` | `library.patch` | `ListNewsPage.vue` | Sí |
+| `preload` | `preload.patch` | `RightScreen.vue`, `PortfolioPage.vue`, `SessionManager.js` | No: no descarga nada hasta I6 |
+| `day-selector` | — | ninguno | No: falta que el backend entregue la selección |
+| `player` | — | ninguno | No: se monta en I7 |
+| `audio-unlock` | — | ninguno | No: se usa en I7 |
 
-```js
-    onVideo({ videoMediaId, video }) {
-      this.videoMediaId = videoMediaId
-      this.video = video
-    },
-```
+Las tres últimas se pueden dejar sin copiar hasta que se vayan a montar.
 
-Al final de `initFormData()`:
+## `upload`: video en el formulario de noticias
 
-```js
-      this.video = this.newsObj.video || null
-      this.videoMediaId = undefined
-```
+Competencia, Timeline y Templates reutilizan el `NewsForm` de News: esta función cubre los cuatro
+formularios. El video aplica a newsletters y alertas.
 
-Al principio de `submit()` y de `saveAs()`, para no guardar a mitad de una subida:
+El parche:
 
-```js
-      if (this.videoBusy) return
-```
+- agrega `<news-video-section ref="newsVideo" :news="news" :disabled="loading" />` después del
+  archivo de la newsletter;
+- no guarda mientras hay una subida en curso (`submit` y `saveAs`);
+- agrega `videoMediaId` al envío con `appendNewsVideo`.
 
-En `saveNews()` y `saveAs()`, antes de `Utils.getFormData(news)`:
+`NewsVideoSection` guarda `video` y `videoMediaId` dentro de `this.news`, que el formulario ya
+vigila: subir o eliminar el video marca cambios sin guardar. No hay que tocar `initFormData`.
 
-```js
-        // getFormData convierte null en '' (= eliminar el video).
-        if (this.videoMediaId !== undefined) news.videoMediaId = this.videoMediaId
-```
+**Backend necesario**
 
-Pendiente: cambiar solo el video no marca el formulario como modificado (`FormDirtyStateMixin`).
+- `POST api/media/videos`, campo multipart `file`. Responde **200** (no 201: `@/http` solo resuelve
+  el 200) con `{ mediaId, url, sizeBytes, durationMs, width, height, hasAudio }`.
+- Valida otra vez formato, códec, duración (15 s), tamaño (25 MB) y resolución (1920×1080).
+- Errores: la clave `beError*` como `["beError..."]`, `{ detail }`, `{ errorCode }` o `{ messages }`.
+- Al crear o editar una noticia: `videoMediaId` ausente = sin cambios; vacío = eliminar.
+- El DTO de noticia devuelve `video: { url, ... }`.
+- Por definir: si "Guardar como" copia el video cuando no se envía `videoMediaId`.
 
-## 3. Library (`src/modules/News/Pages/ListNewsPage.vue`)
+**Opcional:** para traducir estos errores fuera del componente, en `src/core/services/ErrorHandler.js`
+agregar `...VIDEO_FILE_UPLOAD_ERRORS` (de `@/core/utils/news-video/errorKeys`) a
+`FILE_UPLOAD_ERRORS`. Hoy `ErrorHandlerService` no se usa en ningún lado.
 
-```js
-import NewsVideoFilter from '../Components/NewsVideoFilter'
-import NewsVideoPreviewButton from '@/core/components/news-video/NewsVideoPreviewButton'
-// components: { ..., NewsVideoFilter, NewsVideoPreviewButton }
-// data(): onlyWithVideo: false
-```
+## `library`: filtro "Con video" y Preview
 
-Después del `<div class="col-lg-12 search-bar">...</div>`:
+El parche usa `newsVideoListMixin`, que registra los dos componentes, guarda el estado del filtro y
+vuelve a la página 1 al cambiarlo. Con el filtro activo, `loadList` envía `hasVideo: true`.
 
-```html
-        <div class="col-lg-12">
-          <news-video-filter v-model="onlyWithVideo" @input="changePage(1)" />
-        </div>
-```
+**Backend necesario:** parámetro `hasVideo` en el listado (nombre propuesto) y `video` en el DTO.
 
-Dentro de `<b-td class="content-btn-actions">`, antes del botón de ver:
+## `preload`: precarga del video del día siguiente
 
-```html
-                  <news-video-preview-button :news="news" />
-```
+El parche agrega `videoPreloadMixin` a la Big Screen (`profile: 'board'`) y al portfolio
+(`profile: 'portfolio'`, solo estudiantes y no en la vista de solo lectura), y vacía la caché al
+cerrar sesión. El mixin usa `competitionId` y `timelineStatus` de la página, avisa el día en curso y
+cancela las descargas al cambiar de round; no hay que tocar `ws-competition-timeline.js`.
 
-En `loadList()`:
+**Todavía no descarga nada:** quien encola es el handler de `NewsPrefetch`, que llega en I6.
 
-```js
-      const params = { ...this.tableParams, pageSize: this.pageSize }
-      if (this.onlyWithVideo) params.hasVideo = true
-```
+**Requisitos**
 
-## 4. Selector de video por día
+- La CDN permite CORS en `/news-videos/` y responde 200 al pedido sin `Range`. El tope de espacio usa
+  `sizeBytes` del evento (o `Content-Length`).
+- Cache Storage solo existe en HTTPS o `localhost`; sin él se usa la URL remota.
+- Sin `setCurrentDay` (lo llama el mixin), lo encolado como P0 o P2 no se borra nunca de la caché.
 
-`DayVideoSelector` va en el editor de noticias por día, cuando el backend entregue la selección:
+**Pendiente de I5:** medir la primera descarga en Safari para detectar red lenta, y logs de depuración
+detrás de un flag.
+
+## `day-selector`: radios del video de cada día
 
 ```html
 <day-video-selector
@@ -110,67 +109,12 @@ En `loadList()`:
 />
 ```
 
-`selectVideo(newsId)` guarda en el backend y refresca `selectedVideoNewsId` con su respuesta.
+- `selectVideo(newsId)` guarda en el backend y refresca `selectedVideoNewsId` con su respuesta.
+- **Atención:** si `selectedVideoNewsId` es `null` y hay videos, emite `select` al mostrarse (salvo
+  en días bloqueados). Es decir, abrir la pantalla escribe en el backend.
+- Las noticias con `video.valid === false` no tienen radio.
 
-## 5. Errores (`src/core/services/ErrorHandler.js`)
-
-Los componentes traducen la clave directamente. Para el resto de la app, agregar a `FILE_UPLOAD_ERRORS`:
-
-```js
-  InvalidVideoFormat: 'beErrorInvalidVideoFormat',
-  InvalidVideoCodec: 'beErrorInvalidVideoCodec',
-  VideoTooLong: 'beErrorVideoTooLong',
-  VideoTooLarge: 'beErrorVideoTooLarge',
-  VideoResolution: 'beErrorVideoResolution',
-```
-
-## 6. Claves del servicio de traducciones
-
-| Clave | es | en |
-| --- | --- | --- |
-| `newsVideoLabel` | Video de la noticia | News video |
-| `newsVideoHint` | MP4 (H.264/AAC), máximo 15 s, 25 MB y 1920×1080. | MP4 (H.264/AAC), up to 15 s, 25 MB and 1920×1080. |
-| `newsVideoReplace` | Subir nuevo | Upload new |
-| `newsVideoPreview` | Preview | Preview |
-| `newsVideoRemove` | Eliminar | Remove |
-| `newsVideoCancel` | Cancelar | Cancel |
-| `newsVideoRetry` | Reintentar | Retry |
-| `newsVideoValidating` | Validando video… | Validating video… |
-| `newsVideoUploading` | Subiendo video… | Uploading video… |
-| `newsVideoUploadNetworkError` | No se pudo subir el video por un error de red. Puedes reintentar. | The video could not be uploaded due to a network error. You can retry. |
-| `newsVideoUploadCanceled` | Subida cancelada. | Upload canceled. |
-| `newsVideoUploadFailed` | No se pudo subir el video. | The video could not be uploaded. |
-| `newsVideoDayLegend` | Video del día {day} | Video for day {day} |
-| `newsVideoDayEmpty` | Ninguna noticia de este día tiene un video válido. | No news on this day has a valid video. |
-| `newsVideoLockedHint` | Este día ya empezó: el video ya no se puede cambiar. | This day has already started: the video can no longer be changed. |
-| `newsVideoPreviewTitle` | Preview del video | Video preview |
-| `newsVideoLibraryFilter` | Con video | With video |
-| `newsVideoPlay` | Reproducir | Play |
-| `newsVideoUnmute` | Activar sonido | Turn sound on |
-| `newsVideoMute` | Silenciar | Mute |
-| `newsVideoLoading` | Cargando video… | Loading video… |
-| `newsVideoPlayError` | No se pudo reproducir el video. | The video could not be played. |
-| `beErrorInvalidVideoFormat` | Formato de archivo no válido (debe ser MP4). | Invalid file format (it must be MP4). |
-| `beErrorInvalidVideoCodec` | El video no tiene la codificación requerida (H.264). | The video does not use the required encoding (H.264). |
-| `beErrorVideoTooLong` | El video supera la duración máxima permitida (máximo 15 segundos). | The video exceeds the maximum duration (15 seconds). |
-| `beErrorVideoTooLarge` | El video supera el peso permitido (máximo 25 MB). | The video exceeds the maximum size (25 MB). |
-| `beErrorVideoResolution` | El video supera la resolución permitida (máximo 1080p). | The video exceeds the maximum resolution (1080p). |
-| `beErrorNewsDayLocked` | Este día ya empezó y no se puede editar. | This day has already started and cannot be edited. |
-
-## 7. Contrato pendiente con backend
-
-- `POST api/media/videos`, campo multipart `file`; responde **200** (no 201) con
-  `{ mediaId, url, sizeBytes, durationMs, width, height, hasAudio }`.
-- Errores: la clave `beError*` como `["beError..."]`, `{ detail }`, `{ errorCode }` o `{ messages }`.
-- Noticia (crear/editar): `videoMediaId` ausente = sin cambios, vacío = eliminar.
-- "Guardar como": definir si la copia hereda el video cuando no se envía `videoMediaId`.
-- DTO de noticia (formulario y listado): `video: { url, ... }`.
-- Listado: parámetro `hasVideo` (nombre propuesto).
-
-## 8. Reproductor (`NewsVideoPlayer`)
-
-`src/core/components/news-video/NewsVideoPlayer.vue` no necesita cambios en archivos existentes todavía:
-se monta en la Big Screen, `NewsModal` e Historical News (fase I7).
+## `player`: reproductor
 
 ```vue
 <news-video-player
@@ -184,38 +128,36 @@ se monta en la Big Screen, `NewsModal` e Historical News (fase I7).
 />
 ```
 
+- `video`: `{ url, durationMs, width, height, hasAudio }`.
 - `key` = día: cada instancia reproduce un solo video.
-- `resolveSrc` es opcional (por defecto, la URL remota); con la precarga (I5) será `getPlayableSrc`.
-  Si devuelve un blob URL, el player lo revoca al desmontarse.
-- En las pantallas del board que no deben sonar: `:audio-enabled="false"`.
+- `resolveSrc` es opcional (por defecto, la URL remota). Con la precarga:
+  `VideoPreloadService.getPlayableSrc`. Si devuelve un blob URL, el player lo revoca al desmontarse.
+- Pantallas del board que no deben sonar: `:audio-enabled="false"`.
 - Historical News: sin `autoplay` y con `controls`.
-- `audioUnlockService.start()` (`core/services/news-video/AudioUnlockService.js`) se llama al arrancar la
-  pantalla que muestre el modal "Activar audio" (I7).
 - Eventos: `state` (`sound` | `muted` | `blocked`), `ended`, `cut`, `error`.
 
-## 9. Precarga (`VideoPreloadService`)
+## `audio-unlock`: primer gesto del usuario
 
-`src/core/services/news-video/VideoPreloadService.js`. Cambios en archivos existentes:
+`audioUnlockService.start()` se llama al arrancar la pantalla que muestre el modal "Activar audio" (I7).
 
-```js
-import { VideoPreloadService } from '@/core/services/news-video/VideoPreloadService'
+## Traducciones
 
-// Big Screen y portfolio del estudiante (no la vista read-only), con un flag en `SignalRMixin`
-VideoPreloadService.enable({ profile: 'board', competitionId }) // o 'portfolio'
+La única fuente es [i18n/news-video.json](i18n/news-video.json) (`clave → { es, en }`). El script
+imprime solo las claves de las funciones pedidas; hay que cargarlas en el servicio de traducciones.
 
-// ws-competition-timeline.js
-VideoPreloadService.setCurrentDay(tradingRound.id, day) // en cada cambio de día
-VideoPreloadService.abortRound(previousRoundId) // watcher de tradingRound.id
+## Lo que el front ya tiene y el código usa
 
-// logout
-VideoPreloadService.clear()
-```
+- `@/http`, `CustomModal`, `CustomModalMixin`, `TableMixin` (`changePage`) y Bootstrap-Vue.
+- `CustomModal` usa las claves `genericModalTitle`, `modalClose`, `buttonCancel`, `buttonOk`, y las
+  clases `common-btn`, `common-label`, `common-check-btn`, `common-close-button`, `c-modal-title` y
+  `sr-only`. Todas existen en el front.
+- Las pruebas del sandbox usan un `http` simplificado (`stubs/http.js`): no replica el cierre de
+  sesión ante un 401 ni las cabeceras de autenticación. Conviene probar la subida con el real.
+- `NewsVideoService` fija `Content-Type: multipart/form-data;`, igual que `NewsServices`.
+- `NewsVideoPreviewModal` vuelve a habilitar Escape, que `CustomModal` desactiva.
 
-- Player: `:resolve-src="VideoPreloadService.getPlayableSrc"`.
-- El handler de `NewsPrefetch` llega en I6 y encola con `{ roundId, day }`.
-- Sin `setCurrentDay`, lo encolado como P0 o P2 no se borra nunca de la caché.
-- Un cambio de competencia vacía la caché al llamar `enable` con otro `competitionId`.
-- La CDN debe permitir CORS en `/news-videos/` y responder 200 al pedido sin `Range`.
-  Para el tope, `sizeBytes` sale del evento (o de `Content-Length`).
-- Cache Storage solo existe en contextos seguros (HTTPS o `localhost`); sin él se usa la URL remota.
+## Verificación hecha
 
+Sobre una copia del front (nunca sobre el repo real), cada función por separado y todas juntas:
+copia, parche, ESLint, Prettier y build de producción sin errores. No se probó en ejecución contra
+un backend.

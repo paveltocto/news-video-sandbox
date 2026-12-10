@@ -8,9 +8,10 @@
     "coverage": "jest --coverage",
     "fixtures": "bash scripts/make-media-fixtures.sh",
     "e2e": "playwright test",
-    "test:all": "npm run check:portable && npm run lint && jest && playwright test",
+    "test:all": "npm run check:portable && npm run check:patches && npm run lint && jest && playwright test",
     "check:portable": "node scripts/check-portable.js",
-    "lint": "eslint --no-error-on-unmatched-pattern --ext .js,.vue portable stubs scripts/check-portable.js"
+    "check:patches": "node scripts/check-patches.js",
+    "lint": "eslint --no-error-on-unmatched-pattern --ext .js,.vue portable stubs scripts/check-portable.js scripts/copy-to-front.js scripts/check-patches.js"
   },
   "author": "",
   "license": "ISC",

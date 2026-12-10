@@ -1,4 +1,4 @@
-// Equivale a NEWS_VIDEO en src/core/utils/constants.js del front.
+// Límites de los videos de noticias. Archivo propio: no hay que editar el constants.js del front.
 // Corrige la inconsistencia del documento: el tope es 25 MB (no 30).
 // No reutilizar FILE_TYPE.VIDEO (recursos, 100 MB).
 
