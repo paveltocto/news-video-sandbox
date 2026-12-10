@@ -23,7 +23,8 @@
 | R1 Mover lógica de I1 a `portable/` | ✅ Hecha | `portable/src/core/utils/news-video/` |
 | R2 Adaptar componentes de I2 e I3 | ✅ Hecha | `portable/src/{core,modules}/`, `portable/INTEGRATION.md` |
 | I4 Reproducción | ✅ Hecha | `NewsVideoPlayer`, `playWithFallback`, `soundPreference`, `AudioUnlockService` en `portable/src/` |
-| I5 a I8 | ⏳ Pendientes | ver sección 6 |
+| I5 Precarga | ✅ Hecha | `VideoPreloadService`, `videoCacheStore`, `preloadRules` en `portable/src/` |
+| I6 a I8 | ⏳ Pendientes | ver sección 6 |
 
 Al cerrar I1: 103 pruebas de Jest y 10 de Playwright en verde, 100 % de líneas en `src/news-video/`.
 

@@ -3,6 +3,7 @@
 // importar este archivo no toca nada. Las funciones no usan `this`: se pueden pasar sueltas
 // (p. ej. `:resolve-src="VideoPreloadService.getPlayableSrc"`).
 import {
+  isSlowConnection,
   PRELOAD_PROFILES,
   PRIORITY_RANK,
   RETRY_DELAYS_MS
@@ -11,6 +12,10 @@ import { createVideoCacheStore } from './videoCacheStore'
 
 export function createVideoPreloadService(options = {}) {
   const win = () => options.window || window
+  const doc = () => options.document || document
+  const nav = () => options.navigator || win().navigator
+  const random = () => (options.random || Math.random)()
+  const isOffline = () => nav().onLine === false
   const fetchVideo = (url, init) =>
     options.fetch ? options.fetch(url, init) : win().fetch(url, init)
   const createObjectURL = blob =>
@@ -21,7 +26,7 @@ export function createVideoPreloadService(options = {}) {
   const store = createVideoCacheStore({
     getCaches: () => options.caches || win().caches,
     getStorage: () => options.storage || win().localStorage,
-    getNavigator: () => options.navigator || win().navigator,
+    getNavigator: nav,
     now: () => (options.now ? options.now() : Date.now())
   })
 
@@ -51,13 +56,16 @@ export function createVideoPreloadService(options = {}) {
 
   const cancelWhere = predicate => [...jobs.values()].filter(predicate).forEach(cancel)
 
+  // Con la pestaña oculta no se empieza nada del histórico.
+  const canStart = job => job.status === 'queued' && !(job.priority === 'P3' && doc().hidden)
+
   const nextJob = () =>
     [...jobs.values()]
-      .filter(job => job.status === 'queued')
+      .filter(canStart)
       .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || a.seq - b.seq)[0]
 
   function pump() {
-    if (!profile) return
+    if (!profile || isOffline()) return
     let job = nextJob()
     while (job && runningCount() < profile.maxConcurrent) {
       start(job)
@@ -108,7 +116,13 @@ export function createVideoPreloadService(options = {}) {
       if (stored && !jobs.has(job.url)) await store.remove(job.url)
       return
     }
-    if (failed && job.attempt < RETRY_DELAYS_MS.length) {
+    if (failed && job.playing) {
+      // el player ya está esperando: usa la URL remota, sin hacerle esperar reintentos
+      settle(job, false)
+    } else if (failed && isOffline()) {
+      // no cuenta como reintento: vuelve a la cola y espera el evento `online`
+      job.status = 'queued'
+    } else if (failed && job.attempt < RETRY_DELAYS_MS.length) {
       wait(job, RETRY_DELAYS_MS[job.attempt++])
     } else {
       settle(job, stored)
@@ -122,6 +136,10 @@ export function createVideoPreloadService(options = {}) {
    */
   function enqueue(url, priority, sizeBytes, { roundId, day } = {}) {
     if (!profile) return Promise.resolve(false)
+    // P0 es el video que se está por ver: se intenta siempre.
+    if (priority !== 'P0' && profile.skipOnSlowConnection && isSlowConnection(nav().connection)) {
+      return Promise.resolve(false)
+    }
     const href = absolute(url)
     // Otro video para el mismo día: reemplaza al anterior, aunque se esté descargando.
     if (day !== undefined) {
@@ -147,6 +165,8 @@ export function createVideoPreloadService(options = {}) {
     })
     job.status = 'queued'
     jobs.set(href, job)
+    // los portfolios reciben el aviso a la vez: se reparten en el tiempo
+    if (priority === 'P2' && profile.jitterMs) wait(job, random() * profile.jitterMs)
     pump()
     return job.promise
   }
@@ -175,11 +195,18 @@ export function createVideoPreloadService(options = {}) {
         pump()
         return url
       }
+      job.playing = true
       await job.promise
       return (await fromCache(href)) || url
     } catch (e) {
       return url
     }
+  }
+
+  // Reanudan la cola al volver la red o la pestaña.
+  const listen = method => {
+    win()[method]('online', pump)
+    doc()[method]('visibilitychange', pump)
   }
 
   function abortAll() {
@@ -201,6 +228,7 @@ export function createVideoPreloadService(options = {}) {
         return ready
       }
       abortAll()
+      listen('addEventListener')
       profile = PRELOAD_PROFILES[config.profile]
       competitionId = config.competitionId
       ready = store.open(competitionId, profile).catch(() => {})
@@ -208,6 +236,7 @@ export function createVideoPreloadService(options = {}) {
     },
     disable() {
       abortAll()
+      if (profile) listen('removeEventListener')
       profile = null
     },
     enqueue,

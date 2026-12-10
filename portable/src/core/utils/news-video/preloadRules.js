@@ -68,3 +68,9 @@ export function pickEvictions(entries, options) {
   }
   return { fits: fits(), urls }
 }
+
+/** `navigator.connection` solo existe en Chromium: sin él se asume buena red. */
+export function isSlowConnection(connection) {
+  if (!connection) return false
+  return Boolean(connection.saveData) || ['2g', 'slow-2g'].includes(connection.effectiveType)
+}

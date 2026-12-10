@@ -58,7 +58,7 @@ e2e/
 | R1 | ✅ | Mover la lógica de I1 a `portable/` |
 | R2 | ✅ | Adaptar I2 e I3 al front, `NewsVideoService` e `INTEGRATION.md` |
 | I4 | ✅ | `playWithFallback`, `AudioUnlockService`, preferencia de sonido, `NewsVideoPlayer` |
-| I5 | ⏳ | `VideoPreloadService` (cola, caché, políticas de red) |
+| I5 | ✅ | `VideoPreloadService` (cola, caché, políticas de red) |
 | I6 | ⏳ | Reloj con fase de video y handler `NewsPrefetch` |
 | I7 | ⏳ | Modal de audio, aviso de fase, video en NewsModal e Historical News |
 | I8 | ⏳ | Arnés de simulación y E2E de punta a punta |
@@ -110,6 +110,12 @@ e2e/
 - **`<video>` en Jest (I4):** `src/fakes/fakeMediaElement.js` hace que el elemento real de una plantilla se
   comporte como `FakeVideoElement`.
 - **Autoplay en E2E (I4):** el proyecto `chrome` usa la política normal; `autoplay-flag` simula el kiosko.
+- **Topes de la precarga (I5):** se comprueban antes de descargar; si no entra, no se descarga. Las descargas
+  en curso cuentan para el tope. Perfiles en `PRELOAD_PROFILES`.
+- **Tipo de cada video (I5):** `current`/`next`/`historic` se recalcula con `setCurrentDay`.
+- **Reintentos (I5):** error de red o 5xx, a 1 s y 3 s. Quedarse sin conexión no gasta reintentos.
+- **Conexión lenta (I5):** el portfolio omite P2 y P3, pero siempre intenta P0.
+- **Índice compartido (I5):** board y portfolio usan el mismo índice, como dice el documento.
 
 ## Cómo se integra después en el front
 

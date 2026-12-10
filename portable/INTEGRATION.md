@@ -192,3 +192,30 @@ se monta en la Big Screen, `NewsModal` e Historical News (fase I7).
 - `audioUnlockService.start()` (`core/services/news-video/AudioUnlockService.js`) se llama al arrancar la
   pantalla que muestre el modal "Activar audio" (I7).
 - Eventos: `state` (`sound` | `muted` | `blocked`), `ended`, `cut`, `error`.
+
+## 9. Precarga (`VideoPreloadService`)
+
+`src/core/services/news-video/VideoPreloadService.js`. Cambios en archivos existentes:
+
+```js
+import { VideoPreloadService } from '@/core/services/news-video/VideoPreloadService'
+
+// Big Screen y portfolio del estudiante (no la vista read-only), con un flag en `SignalRMixin`
+VideoPreloadService.enable({ profile: 'board', competitionId }) // o 'portfolio'
+
+// ws-competition-timeline.js
+VideoPreloadService.setCurrentDay(tradingRound.id, day) // en cada cambio de día
+VideoPreloadService.abortRound(previousRoundId) // watcher de tradingRound.id
+
+// logout
+VideoPreloadService.clear()
+```
+
+- Player: `:resolve-src="VideoPreloadService.getPlayableSrc"`.
+- El handler de `NewsPrefetch` llega en I6 y encola con `{ roundId, day }`.
+- Sin `setCurrentDay`, lo encolado como P0 o P2 no se borra nunca de la caché.
+- Un cambio de competencia vacía la caché al llamar `enable` con otro `competitionId`.
+- La CDN debe permitir CORS en `/news-videos/` y responder 200 al pedido sin `Range`.
+  Para el tope, `sizeBytes` sale del evento (o de `Content-Length`).
+- Cache Storage solo existe en contextos seguros (HTTPS o `localhost`); sin él se usa la URL remota.
+

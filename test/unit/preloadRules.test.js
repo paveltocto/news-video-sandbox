@@ -1,4 +1,4 @@
-import { classifyEntry, pickEvictions } from '@/core/utils/news-video/preloadRules'
+import { classifyEntry, isSlowConnection, pickEvictions } from '@/core/utils/news-video/preloadRules'
 
 const current = { roundId: 2, day: 4 }
 const entry = (overrides = {}) => ({
@@ -59,5 +59,18 @@ describe('pickEvictions', () => {
       fits: false,
       urls: ['historicoViejo', 'historicoNuevo', 'anterior']
     })
+  })
+})
+
+describe('isSlowConnection', () => {
+  it.each([
+    [undefined, false],
+    [{ effectiveType: '4g' }, false],
+    [{ effectiveType: '3g', saveData: false }, false],
+    [{ effectiveType: '2g' }, true],
+    [{ effectiveType: 'slow-2g' }, true],
+    [{ effectiveType: '4g', saveData: true }, true]
+  ])('%o -> %s', (connection, slow) => {
+    expect(isSlowConnection(connection)).toBe(slow)
   })
 })
