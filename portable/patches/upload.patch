@@ -1,0 +1,63 @@
+diff --git a/src/modules/News/Components/NewsForm.vue b/src/modules/News/Components/NewsForm.vue
+index 472b8ca..b044d6e 100644
+--- a/src/modules/News/Components/NewsForm.vue
++++ b/src/modules/News/Components/NewsForm.vue
+@@ -137,6 +137,7 @@
+         {{ $t('fileTypeValidation', { fileTypes: fileTypeImage.accept.join(',') }) }}
+       </div>
+     </b-form-group>
++    <news-video-section ref="newsVideo" :news="news" :disabled="loading" />
+     <b-form-group
+       v-if="!isFromTemplate && (!isFromTradingRound || isFromTimeline)"
+       id="affecting"
+@@ -385,6 +386,8 @@ import { NewsServices } from '../Services'
+ import { TradingRoundServices } from '@/modules/Competition/Services'
+ import SelectCategoriesModal from './SelectCategoriesModal'
+ import SelectStocksModal from './SelectStocksModal'
++import NewsVideoSection from './NewsVideoSection'
++import { appendNewsVideo } from '@/core/utils/news-video/newsFormData'
+ import { mapGetters } from 'vuex'
+ import { FormDirtyStateMixin, ValidationMixin } from '@/core/mixins'
+ import { TemplateServices } from '@/modules/Templates/Services'
+@@ -395,6 +398,7 @@ export default {
+   components: {
+     CustomTooltip,
+     FileInput,
++    NewsVideoSection,
+     SelectCategoriesModal,
+     SelectStocksModal,
+     'success-modal': CustomModal,
+@@ -571,6 +575,7 @@ export default {
+       this.showStocksModal = !this.showStocksModal
+     },
+     async submit() {
++      if (this.$refs.newsVideo?.busy) return
+       this.error = null
+ 
+       this.$v.$touch()
+@@ -624,7 +629,7 @@ export default {
+           isChangeFile: this.isChangeFile
+         }
+ 
+-        const formData = Utils.getFormData(news)
++        const formData = appendNewsVideo(Utils.getFormData(news), this.news)
+         this.$store.dispatch('app/setLoading', { loading: true })
+ 
+         if (this.isFromTradingRound || this.isFromTimeline) {
+@@ -703,6 +708,7 @@ export default {
+       }
+     },
+     async saveAs() {
++      if (this.$refs.newsVideo?.busy) return
+       try {
+         this.$v.$touch()
+         if (this.$v.$error) return
+@@ -722,7 +728,7 @@ export default {
+           file: this.isTypeNewsletter ? this.newsFile : null,
+           isChangeFile: this.isChangeFile
+         }
+-        const formData = Utils.getFormData(news)
++        const formData = appendNewsVideo(Utils.getFormData(news), this.news)
+         this.$store.dispatch('app/setLoading', { loading: true })
+         const res = await NewsServices.saveNews(formData)
+         this.isSaveAs = true

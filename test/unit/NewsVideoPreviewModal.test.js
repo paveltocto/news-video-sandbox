@@ -27,6 +27,8 @@ describe('NewsVideoPreviewModal', () => {
 
   it('abierto: diálogo con título accesible y <video controls>', async () => {
     await build({ title: 'Noticia 41' })
+    // aria-labelledby se pone en `shown`, que llega tras la transición del b-modal
+    for (let i = 0; i < 50 && !dialog().hasAttribute('aria-labelledby'); i++) await settle()
     const labelledBy = dialog().getAttribute('aria-labelledby')
     expect(document.getElementById(labelledBy).textContent.trim()).toBe('Noticia 41')
     expect(modalVideo().hasAttribute('controls')).toBe(true)

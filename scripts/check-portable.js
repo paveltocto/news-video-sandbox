@@ -75,7 +75,7 @@ function checkPortable({ srcDir, frontSrcDir }) {
   })
 }
 
-module.exports = { checkPortable }
+module.exports = { checkPortable, IMPORT_PATTERNS, listFiles }
 
 if (require.main === module) {
   const root = path.resolve(__dirname, '..')

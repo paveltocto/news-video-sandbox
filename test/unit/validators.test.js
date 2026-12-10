@@ -1,7 +1,6 @@
 import {
   isMp4File, isWithinSize, isWithinDuration, isWithinResolution,
-  validateNewsVideoFile, resetMetadataCache,
-  videoFileType, videoMaxSize, videoPlayable, videoDuration, videoResolution
+  validateNewsVideoFile, resetMetadataCache
 } from '@/core/utils/news-video/validators'
 import { NEWS_VIDEO } from '@/core/utils/news-video/constants'
 import { VIDEO_ERROR_KEYS as K } from '../../src/contracts/types'
@@ -91,37 +90,19 @@ describe('validateNewsVideoFile', () => {
   })
 })
 
-describe('validadores estilo CustomValidators', () => {
-  const opts = { createVideo: createFakeVideo }
+describe('lectura memorizada por archivo', () => {
+  const validate = file => validateNewsVideoFile(file, { createVideo: createFakeVideo })
 
-  it('un valor vacío no se valida (lo cubre required)', async () => {
-    expect(videoFileType()(null)).toBe(true)
-    expect(videoMaxSize()('')).toBe(true)
-    await expect(videoPlayable(opts)(null)).resolves.toBe(true)
-  })
-
-  it('los tres validadores async comparten una sola lectura del archivo', async () => {
-    const file = makeFakeFile({ media: { ...okMedia, duration: 20 } })
-    const results = await Promise.all([
-      videoPlayable(opts)(file),
-      videoDuration(15, opts)(file),
-      videoResolution(opts)(file)
-    ])
-    expect(results).toEqual([true, false, true])
+  it('validar dos veces el mismo archivo lo lee una sola vez', async () => {
+    const file = makeFakeFile({ media: okMedia })
+    await Promise.all([validate(file), validate(file)])
     expect(FakeVideoElement.instances).toHaveLength(1)
-  })
-
-  it('si no es reproducible, solo falla videoPlayable', async () => {
-    const file = makeFakeFile({ media: { error: true } })
-    expect(await videoPlayable(opts)(file)).toBe(false)
-    expect(await videoDuration(15, opts)(file)).toBe(true)
-    expect(await videoResolution(opts)(file)).toBe(true)
   })
 
   it('un fallo no queda memorizado: se puede reintentar', async () => {
     const file = makeFakeFile({ media: { error: true } })
-    expect(await videoPlayable(opts)(file)).toBe(false)
+    expect(await validate(file)).toMatchObject({ valid: false, errorKey: K.CODEC })
     file.fakeMedia = okMedia
-    expect(await videoPlayable(opts)(file)).toBe(true)
+    expect(await validate(file)).toMatchObject({ valid: true })
   })
 })

@@ -1,0 +1,114 @@
+{
+  "newsVideoLabel": {
+    "es": "Video de la noticia",
+    "en": "News video"
+  },
+  "newsVideoHint": {
+    "es": "MP4 (H.264/AAC), máximo 15 s, 25 MB y 1920×1080.",
+    "en": "MP4 (H.264/AAC), up to 15 s, 25 MB and 1920×1080."
+  },
+  "newsVideoReplace": {
+    "es": "Subir nuevo",
+    "en": "Upload new"
+  },
+  "newsVideoPreview": {
+    "es": "Preview",
+    "en": "Preview"
+  },
+  "newsVideoRemove": {
+    "es": "Eliminar",
+    "en": "Remove"
+  },
+  "newsVideoCancel": {
+    "es": "Cancelar",
+    "en": "Cancel"
+  },
+  "newsVideoRetry": {
+    "es": "Reintentar",
+    "en": "Retry"
+  },
+  "newsVideoValidating": {
+    "es": "Validando video…",
+    "en": "Validating video…"
+  },
+  "newsVideoUploading": {
+    "es": "Subiendo video…",
+    "en": "Uploading video…"
+  },
+  "newsVideoUploadNetworkError": {
+    "es": "No se pudo subir el video por un error de red. Puedes reintentar.",
+    "en": "The video could not be uploaded due to a network error. You can retry."
+  },
+  "newsVideoUploadCanceled": {
+    "es": "Subida cancelada.",
+    "en": "Upload canceled."
+  },
+  "newsVideoUploadFailed": {
+    "es": "No se pudo subir el video.",
+    "en": "The video could not be uploaded."
+  },
+  "newsVideoDayLegend": {
+    "es": "Video del día {day}",
+    "en": "Video for day {day}"
+  },
+  "newsVideoDayEmpty": {
+    "es": "Ninguna noticia de este día tiene un video válido.",
+    "en": "No news on this day has a valid video."
+  },
+  "newsVideoLockedHint": {
+    "es": "Este día ya empezó: el video ya no se puede cambiar.",
+    "en": "This day has already started: the video can no longer be changed."
+  },
+  "newsVideoPreviewTitle": {
+    "es": "Preview del video",
+    "en": "Video preview"
+  },
+  "newsVideoLibraryFilter": {
+    "es": "Con video",
+    "en": "With video"
+  },
+  "newsVideoPlay": {
+    "es": "Reproducir",
+    "en": "Play"
+  },
+  "newsVideoUnmute": {
+    "es": "Activar sonido",
+    "en": "Turn sound on"
+  },
+  "newsVideoMute": {
+    "es": "Silenciar",
+    "en": "Mute"
+  },
+  "newsVideoLoading": {
+    "es": "Cargando video…",
+    "en": "Loading video…"
+  },
+  "newsVideoPlayError": {
+    "es": "No se pudo reproducir el video.",
+    "en": "The video could not be played."
+  },
+  "beErrorInvalidVideoFormat": {
+    "es": "Formato de archivo no válido (debe ser MP4).",
+    "en": "Invalid file format (it must be MP4)."
+  },
+  "beErrorInvalidVideoCodec": {
+    "es": "El video no tiene la codificación requerida (H.264).",
+    "en": "The video does not use the required encoding (H.264)."
+  },
+  "beErrorVideoTooLong": {
+    "es": "El video supera la duración máxima permitida (máximo 15 segundos).",
+    "en": "The video exceeds the maximum duration (15 seconds)."
+  },
+  "beErrorVideoTooLarge": {
+    "es": "El video supera el peso permitido (máximo 25 MB).",
+    "en": "The video exceeds the maximum size (25 MB)."
+  },
+  "beErrorVideoResolution": {
+    "es": "El video supera la resolución permitida (máximo 1080p).",
+    "en": "The video exceeds the maximum resolution (1080p)."
+  },
+  "beErrorNewsDayLocked": {
+    "es": "Este día ya empezó y no se puede editar.",
+    "en": "This day has already started and cannot be edited."
+  }
+}

@@ -22,7 +22,10 @@
 | R0 Base de portabilidad | ✅ Hecha | `portable/`, `stubs/`, `scripts/check-portable.js`, `e2e/alias-plugin.mjs` |
 | R1 Mover lógica de I1 a `portable/` | ✅ Hecha | `portable/src/core/utils/news-video/` |
 | R2 Adaptar componentes de I2 e I3 | ✅ Hecha | `portable/src/{core,modules}/`, `portable/INTEGRATION.md` |
-| I4 a I8 | ⏳ Pendientes (después de R2) | ver sección 6 |
+| I4 Reproducción | ✅ Hecha | `NewsVideoPlayer`, `playWithFallback`, `soundPreference`, `AudioUnlockService` en `portable/src/` |
+| I5 Precarga | ✅ Hecha | `VideoPreloadService`, `videoCacheStore`, `preloadRules` en `portable/src/` |
+| R3 Integrar copiando solo lo necesario | ✅ Hecha | `portable/{features.json,patches/,i18n/}`, `scripts/copy-to-front.js`, `scripts/check-patches.js` |
+| I6 a I8 | ⏳ Pendientes | ver sección 6 |
 
 Al cerrar I1: 103 pruebas de Jest y 10 de Playwright en verde, 100 % de líneas en `src/news-video/`.
 
@@ -37,8 +40,8 @@ Al cerrar I1: 103 pruebas de Jest y 10 de Playwright en verde, 100 % de líneas 
 - `src/fakes/FakeVideoElement.js`: medios declarados con `file.fakeMedia` o `FakeVideoElement.media`, `autoplayPolicy` (`allow`, `muted-only`, `block`), `userGesture`, `finish()`, `instances`, `reset()`.
 - `src/fakes/FakeCacheStorage.js`: rechaza 206, cuota con `QuotaExceededError`, relleno de respuestas opacas, `makeFakeResponse`, `evictAll()`.
 - `src/fakes/browserStubs.js`: `installObjectURL`, `stubConnection`, `stubStorageEstimate`, `stubUserActivation`, `stubVisibility`, `stubOnline`, `makeFakeFile` (tamaño falso sin reservar memoria).
-- `portable/src/core/utils/news-video/validators.js`: `validateNewsVideoFile` y validadores `videoFileType`, `videoMaxSize`, `videoPlayable`, `videoDuration`, `videoResolution`.
-- `src/i18n/messages.es.js`: textos del sandbox para `$t`; las claves nuevas van también en `portable/INTEGRATION.md`.
+- `portable/src/core/utils/news-video/validators.js`: `validateNewsVideoFile`.
+- `src/i18n/messages.es.js`: textos del sandbox para `$t`; se construye desde `portable/i18n/news-video.json`, donde van las claves nuevas.
 - `e2e/server.mjs`: "CDN" local con CORS, Range (206), ETag y `Cache-Control: immutable` en `/media/`.
 - `e2e/build.mjs`: empaqueta cada `e2e/entries/x.entry.js` en `e2e/.dist/x.js`.
 
@@ -46,11 +49,11 @@ Al cerrar I1: 103 pruebas de Jest y 10 de Playwright en verde, 100 % de líneas 
 
 1. **Una fase por vez.** Al terminar una fase, detente y presenta un resumen para revisión. No empieces la siguiente sin aprobación explícita.
 2. **Test primero cuando se pueda:** escribe las pruebas de los criterios de aceptación y luego el código.
-3. **Cierre de fase:** `npm test` y `npm run e2e` en verde, `check:portable` y `lint` sin problemas, cobertura de líneas ≥ 90 % en el código de producción nuevo (`portable/src/**`), README actualizado (tabla de fases y decisiones).
+3. **Cierre de fase:** `npm test` y `npm run e2e` en verde, `check:portable`, `check:patches` y `lint` sin problemas, cobertura de líneas ≥ 90 % en el código de producción nuevo (`portable/src/**`), README actualizado (tabla de fases y decisiones).
 4. **Resumen para revisión:** qué se hizo, decisiones tomadas, desvíos del plan, dudas abiertas y conteo de pruebas.
 5. **Nada de red real:** sin backend, sin CDN externas. Los E2E usan solo `e2e/server.mjs`.
 6. **No toques I0 e I1** salvo para corregir un bug; si lo haces, dilo en el resumen.
-7. **Commits** (si el sandbox está en git): uno o más por fase, en español, con prefijo `feat(I2): …`, `test(I2): …`.
+7. **Sin commits:** los cambios quedan sin confirmar para que Pavel los revise; el commit lo hace Pavel o lo pide.
 
 ## 3b. Código copiable al front (manda sobre las secciones 4 y 6)
 
@@ -64,12 +67,23 @@ al integrar se copia encima de su `src/`.
 | `core/services/news-video/` | precarga y caché |
 | `modules/News/Components/` | `NewsVideoField`, `DayVideoSelector`, filtro de Library |
 | `modules/News/Services/` | `NewsVideoService.js` (adaptador real con `@/http`) |
+| `modules/News/Mixins/`, `core/mixins/news-video/` | mixins que reducen las ediciones en el front |
 
 - Solo archivos nuevos; imports solo a archivos portables, paquetes del front o `@/http`,
   `@/core/components` y `@/core/mixins` (simulados en `stubs/`). Lo comprueba `npm run check:portable`.
 - Mocks, fakes, stubs y pruebas no se copian.
 - Componentes como en el front: Bootstrap-Vue, `CustomModal`, `$t()`, Stylus, ESLint + Prettier.
-- Los cambios a archivos existentes del front van como fragmentos en `portable/INTEGRATION.md`.
+- Los cambios a archivos existentes del front van como parches en `portable/patches/` y se explican en
+  `portable/INTEGRATION.md`.
+
+**Regla para I6 a I8: cada función se puede integrar sola.**
+- Entrega su entrada en `portable/features.json`, su parche (si toca el front) y sus claves en
+  `portable/i18n/news-video.json`.
+- En cada archivo del front quedan como máximo unas pocas líneas; la lógica va en archivos nuevos
+  (componente envoltorio, mixin o servicio).
+- En I6, el handler `NewsPrefetch` y la fase de video van en archivos nuevos que el front solo invoca.
+- Antes de cerrar la fase: ensayar copia + parche + `lint`, formato y `build` sobre una copia temporal
+  del front.
 
 **Fases:** R1 mueve la lógica de I1 y saca `hasValidVideo` y las claves de error de mocks y contratos.
 R2 adapta I2 e I3, crea `NewsVideoService.js` y `INTEGRATION.md`, y se verifica copiando el front a una
@@ -303,6 +317,7 @@ npm run fixtures   # regenera los MP4 de prueba (ffmpeg con libx264, libx265 y a
 npm test           # Jest
 npm run coverage
 npm run e2e        # Playwright en Google Chrome
+npm run check:portable && npm run check:patches
 npm run test:all
 ```
 

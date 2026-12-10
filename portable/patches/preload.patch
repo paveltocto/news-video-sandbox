@@ -1,0 +1,73 @@
+diff --git a/src/core/session/SessionManager.js b/src/core/session/SessionManager.js
+index 86ed18e..56066d7 100644
+--- a/src/core/session/SessionManager.js
++++ b/src/core/session/SessionManager.js
+@@ -24,6 +24,7 @@ import router from '@/router'
+ import { LocalStorage, WsCompetitionHub } from '@/core/utils'
+ import { SecurityService } from '@/modules/Login/Services'
+ import { CompetitionAccessService } from '@/modules/CompetitionAccess/Services'
++import { VideoPreloadService } from '@/core/services/news-video/VideoPreloadService'
+ 
+ export const SessionType = {
+   SSO: 'sso',
+@@ -101,6 +102,7 @@ export default {
+    * For explicit competition-role logout use logoutRoleSession().
+    */
+   async logout() {
++    await VideoPreloadService.clear()
+     const type = this.getActiveType()
+     if (type === SessionType.COMPETITION_ROLE) {
+       await WsCompetitionHub.close()
+@@ -122,6 +124,7 @@ export default {
+    * Safe to call when both sessions are active — SSO session remains intact.
+    */
+   async logoutRoleSession() {
++    await VideoPreloadService.clear()
+     await WsCompetitionHub.close()
+     await store.dispatch('roleSession/clearSession')
+     await router.push({ name: 'roles' })
+diff --git a/src/modules/CompetitionBoards/Pages/RightScreen.vue b/src/modules/CompetitionBoards/Pages/RightScreen.vue
+index 9a023d3..162d979 100644
+--- a/src/modules/CompetitionBoards/Pages/RightScreen.vue
++++ b/src/modules/CompetitionBoards/Pages/RightScreen.vue
+@@ -37,6 +37,7 @@
+ <script>
+ import { Constants } from '@/core/utils'
+ import { SignalRMixin } from '@/core/mixins'
++import { videoPreloadMixin } from '@/core/mixins/news-video/videoPreloadMixin'
+ import { WsCompetitionHub } from '@/core/utils'
+ import NewsBoard from '../Components/NewsBoard'
+ import { CompetitionPaused } from '@/core/components'
+@@ -56,7 +57,7 @@ export default {
+       required: true
+     }
+   },
+-  mixins: [SignalRMixin],
++  mixins: [SignalRMixin, videoPreloadMixin({ profile: 'board' })],
+   components: {
+     NewsBoard,
+     CompetitionPaused,
+diff --git a/src/modules/Portfolio/Pages/PortfolioPage.vue b/src/modules/Portfolio/Pages/PortfolioPage.vue
+index 8e8443a..3c2cef7 100644
+--- a/src/modules/Portfolio/Pages/PortfolioPage.vue
++++ b/src/modules/Portfolio/Pages/PortfolioPage.vue
+@@ -46,6 +46,7 @@ import { CompetitionServices } from '@/modules/Competition/Services'
+ import WsCompetitionStocks from '@/core/utils/ws-competition-stocks'
+ import { WsCompetitionHub, Constants } from '@/core/utils'
+ import { SignalRMixin } from '@/core/mixins'
++import { videoPreloadMixin } from '@/core/mixins/news-video/videoPreloadMixin'
+ import {
+   CompetitionPaused,
+   EndedCompetitionPhaseWarning,
+@@ -57,7 +58,10 @@ import { Portfolio, KnowledgeChallenge, FinalRanking } from '../Components'
+ 
+ export default {
+   name: 'PortfolioPage',
+-  mixins: [SignalRMixin],
++  mixins: [
++    SignalRMixin,
++    videoPreloadMixin({ profile: 'portfolio', when: vm => vm.isStudent && !vm.isReadOnly })
++  ],
+   components: {
+     CompetitionPaused,
+     CompetitionIntermediateView,

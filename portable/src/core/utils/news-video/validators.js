@@ -1,7 +1,5 @@
 // Validación de front para dar feedback inmediato. El backend es la fuente de verdad.
 // Orden: formato -> tamaño -> reproducible (lee metadatos) -> duración -> resolución.
-// Las funciones *Validator son compatibles con validadores async estilo Vuelidate
-// (reciben el valor y devuelven boolean / Promise<boolean>), como CustomValidators.fileDimensions.
 
 import { NEWS_VIDEO } from './constants'
 import { readVideoMetadata } from './readVideoMetadata'
@@ -33,7 +31,7 @@ export function isWithinResolution(meta, cfg = NEWS_VIDEO) {
 }
 
 // ---------- metadatos memorizados por archivo ----------
-// Varios validadores async sobre el mismo File comparten una sola lectura del <video>.
+// Volver a validar el mismo File no lo vuelve a leer.
 
 let metadataCache = new WeakMap()
 
@@ -76,52 +74,3 @@ export async function validateNewsVideoFile(file, { config = NEWS_VIDEO, ...read
 function fail(errorKey, meta = null) {
   return { valid: false, errorKey, meta }
 }
-
-// ---------- validadores estilo CustomValidators ----------
-
-const empty = v => v == null || v === ''
-
-export const videoFileType =
-  (cfg = NEWS_VIDEO) =>
-  file =>
-    empty(file) || isMp4File(file, cfg)
-
-export const videoMaxSize =
-  (cfg = NEWS_VIDEO) =>
-  file =>
-    empty(file) || isWithinSize(file, cfg)
-
-export const videoPlayable =
-  (opts = {}) =>
-  async file => {
-    if (empty(file)) return true
-    try {
-      await getVideoMetadata(file, opts)
-      return true
-    } catch {
-      return false
-    }
-  }
-
-export const videoDuration =
-  (maxSec = NEWS_VIDEO.maxDurationSec, opts = {}) =>
-  async file => {
-    if (empty(file)) return true
-    try {
-      const meta = await getVideoMetadata(file, opts)
-      return isWithinDuration(meta, { ...NEWS_VIDEO, maxDurationSec: maxSec })
-    } catch {
-      return true // si no es reproducible, lo informa videoPlayable
-    }
-  }
-
-export const videoResolution =
-  (opts = {}) =>
-  async file => {
-    if (empty(file)) return true
-    try {
-      return isWithinResolution(await getVideoMetadata(file, opts))
-    } catch {
-      return true
-    }
-  }
